@@ -1,9 +1,23 @@
 import { supabase } from './supabase';
 import type { ApiErrorResponse } from '@raah/shared-types';
 
-const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:3000/api/v1';
+function getNormalizedBaseUrl(): string {
+  let base = (
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+    'http://localhost:3000/api/v1'
+  ).trim().replace(/\/+$/, '');
+
+  // Guard against missing /api/v1 mount path in deployment configurations
+  if (!/\/api\/v[0-9]+$/i.test(base)) {
+    if (/\/api$/i.test(base)) {
+      base = `${base}/v1`;
+    } else {
+      base = `${base}/api/v1`;
+    }
+  }
+
+  return base;
+}
 
 export class ApiError extends Error {
   statusCode: number;
@@ -44,9 +58,10 @@ export async function apiClient<T>(
     }
   }
 
+  const baseUrl = getNormalizedBaseUrl();
   const url = endpoint.startsWith('http')
     ? endpoint
-    : `${API_BASE_URL.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}`;
+    : `${baseUrl}/${endpoint.replace(/^\/+/, '')}`;
 
   const response = await fetch(url, {
     ...customConfig,

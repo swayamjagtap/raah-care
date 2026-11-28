@@ -61,6 +61,52 @@ describe('apiClient', () => {
     expect(callHeaders.get('Authorization')).toBeNull();
   });
 
+  it('normalizes base URL by ensuring /api/v1 is appended when omitted in environment', async () => {
+    const originalEnv = import.meta.env.VITE_API_BASE_URL;
+    try {
+      import.meta.env.VITE_API_BASE_URL = 'https://raah-care-api.onrender.com';
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'user-1' }),
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      await apiClient('/auth/me');
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://raah-care-api.onrender.com/api/v1/auth/me',
+        expect.anything(),
+      );
+    } finally {
+      import.meta.env.VITE_API_BASE_URL = originalEnv;
+    }
+  });
+
+  it('preserves base URL when /api/v1 is already present', async () => {
+    const originalEnv = import.meta.env.VITE_API_BASE_URL;
+    try {
+      import.meta.env.VITE_API_BASE_URL = 'https://raah-care-api.onrender.com/api/v1';
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'user-1' }),
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      await apiClient('/auth/me');
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://raah-care-api.onrender.com/api/v1/auth/me',
+        expect.anything(),
+      );
+    } finally {
+      import.meta.env.VITE_API_BASE_URL = originalEnv;
+    }
+  });
+
   it('throws ApiError with status and message when backend returns an error', async () => {
     vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
       data: { session: null },

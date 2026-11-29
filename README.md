@@ -242,21 +242,127 @@ The **Cura Card** provides life-saving medical profile visibility during the Gol
 
 ---
 
-## Current Project Status & Verified Milestones
+## Current Project Status & Production Deployments
 
-- **M1–M3**: Monorepo architecture, database schema, NestJS backend API foundations.
-- **M4–M7**: Core emergency dispatching, allocation engine, hospital capacity tracking, bed reservation, and digital handover workflows.
-- **M8.1–M8.8**: Supabase JWT authentication, RBAC guards, user provisioning, and secure session management.
+The table below outlines the current deployment status and verified capabilities across all platform components:
+
+| Component | Target Runtime / Host | Status | Primary Capabilities & Current State |
+|---|---|---|---|
+| **Patient Portal** (`apps/patient-web`) | [https://raah-care.vercel.app](https://raah-care.vercel.app) | **Implemented & Deployed** | Operational citizen emergency intake, Supabase Auth session management, review/confirmation SOS dispatch flow, medical profile management (`GET`/`PATCH /api/v1/patients/me`), digital Cura Card ephemeral QR generation (5-min cryptographic tokens, zero PII, instant revocation), emergency contact persistence, and live backend integration. |
+| **Ambulance Portal** (`apps/ambulance-web`) | Deployed (Vercel SPA) | **Partially Implemented** | Deployed with production rewrite routing. Authentication and login interface available. HTML5 video camera-based QR Cura Card scanner implemented via `jsQR`. Operational crew workflow and live mission state machine require real crew credentials and assigned vehicle. |
+| **Admin Portal** (`apps/admin-web`) | [https://raah-care-admin.vercel.app](https://raah-care-admin.vercel.app) | **Implemented & Deployed** | Production Vercel deployment featuring a live PostgreSQL-backed monitoring dashboard, unified Control Centre, live Emergency incident table, Ambulance fleet view, Hospital network capacity view, and Users/RBAC reference. Read-only telemetry monitoring with zero mocked/simulated statistics. Fleet metric display fix deployed (`a05ad25`): accurately reports current database state of **1 Unit Deployed (0 Available / 1 On Mission)** with `PATIENT_ONBOARD` presented as **Occupied / Patient Onboard**, and **0 registered hospitals**. |
+| **Backend API Gateway** (`backend`) | [https://raah-care-api.onrender.com/api/v1](https://raah-care-api.onrender.com/api/v1) | **Implemented & Deployed** | NestJS + Prisma ORM deployed on Render backed by Supabase PostgreSQL. Verified `/health` check. Database-backed authentication and RBAC verification active via `SupabaseJwtAuthGuard` and `RolesGuard`. Production GET endpoints operational for `/emergencies`, `/ambulances`, and `/hospitals`. |
+| **Hospital Portal** (`apps/hospital-web`) | [https://raah-care-hospital.vercel.app](https://raah-care-hospital.vercel.app) | **Deployed — Authentication/Backend Verification Pending** | Production Vercel deployment completed with SPA rewrites. Production login page verified. No hospital record or hospital staff account has been provisioned yet; hospital entity registration (`POST /api/v1/hospitals`), staff account provisioning, and live dashboard verification remain pending under Phase A. |
+
+### Verified Engineering Milestones
+
+- **M1–M3**: Monorepo architecture, Prisma database schema, NestJS backend API foundations.
+- **M4–M7**: Core emergency dispatching, allocation calculation engine, hospital capacity tracking, bed reservation, and digital handover workflows.
+- **M8.1–M8.8**: Supabase JWT authentication, database identity linking (`User.supabaseId`), RBAC guards, user provisioning, and secure session management.
 - **M9.1–M9.3**: Patient Portal emergency workflows, real-time response tracking, and incident history.
 - **M9.4**: Authenticated Patient Medical Profile APIs (`GET /api/v1/patients/me`, `PATCH /api/v1/patients/me`) and emergency contact persistence.
 - **M9.5**: Cura Card dual-layer QR generation (Patient Web) and HTML5 camera decoding scanners (`apps/ambulance-web`, `apps/hospital-web`) with audit logging.
 - **M9.6**: Frontend route recovery, navigation stabilization, and NestJS development startup path alignment.
 - **M9.7**: Database schema alignment (`revokedAt`), live patient settings integration, and monorepo pre-deployment test pass.
+- **Admin Phase 1**: Live telemetry dashboard, modular routing, and fleet readiness presentation deployed to production (`adb0247`, `a05ad25`).
+
+---
+
+## Research & Demonstration Workflow
+
+### Core Research Objective
+
+The core research objective of RAAH-CARE is to achieve **resource-aware emergency allocation and multi-interface visibility across Patient, Ambulance, Hospital, and Admin systems.**
+
+Rather than treating emergency care as a series of disconnected phone calls or isolated siloes, RAAH-CARE coordinates the emergency lifecycle through a synchronized state machine, providing each stakeholder with the precise situational awareness and decision-support tools required during the critical Golden Hour:
+
+```text
+┌─────────────────┐       ┌─────────────────┐       ┌────────────────────────┐
+│  Patient Portal │ ────> │  RAAH Backend   │ ────> │ Admin / Control Centre │
+│  (SOS Intake)   │       │  API Gateway    │       │ (Resource Allocation)  │
+└─────────────────┘       └─────────────────┘       └────────────────────────┘
+                                   │                                     │
+                                   ▼                                     ▼
+┌─────────────────┐       ┌─────────────────┐       ┌────────────────────────┐
+│ Hospital Portal │ <──── │ Ambulance Crew  │ <─────┤ Dispatch Recommendation│
+│ (ER Reception)  │       │ (En Route/Care) │       │ & Unit Assignment      │
+└─────────────────┘       └─────────────────┘       └────────────────────────┘
+```
+
+### End-to-End Operational Lifecycle
+
+1. **Patient Intake & SOS Initiation (`apps/patient-web`):**
+   - The patient triggers an SOS request with GPS geolocation and triage symptoms.
+   - The backend creates an authoritative `Emergency` record and transitions status to `REQUESTED`.
+   - The patient views real-time dispatch progress and can display their ephemeral **Cura Card QR** for first responders.
+2. **Backend Dispatch & Resource Allocation (`backend`):**
+   - The `AllocationEngine` evaluates ambulance candidates (Haversine proximity, readiness, vehicle capability) and hospital capacity (ICU beds, trauma level, oxygen availability).
+   - Real-time events are emitted across WebSocket channels.
+3. **Admin Telemetry & Dispatch Supervision (`apps/admin-web`):**
+   - Dispatchers monitor system-wide emergency priority, fleet availability, and hospital load.
+   - Supervised dispatch recommendations can be verified, accepted, or overridden with audit logging.
+4. **Ambulance Response & En Route Triage (`apps/ambulance-web`):**
+   - The crew accepts assignment, transitions ambulance to `DISPATCHED` then `ON_SCENE`.
+   - The crew scans the patient's Cura Card QR using the device camera, retrieving crucial medical history (allergies, blood type, chronic conditions) with zero patient PII transmitted in the QR payload.
+   - The crew transitions to `PATIENT_ONBOARD` and begins transit to the designated hospital.
+5. **Hospital Reception & Digital Handover (`apps/hospital-web`):**
+   - The receiving ER sees inbound emergency telemetry, estimated arrival time, and pre-arrival triage data.
+   - Upon arrival, the digital handover protocol is executed between paramedic and ER physician, updating bed capacity and completing the emergency lifecycle (`RESOLVED`).
+
+---
+
+## Next Implementation Plan
+
+To transition the live production environment into a fully operational end-to-end demonstration, implementation proceeds in five structured phases:
+
+```text
+Phase A: Hospital Operations ──> Phase B: Ambulance Operations ──> Phase C: Controlled End-to-End Test
+                                                                                │
+                                 Phase E: Admin User Provisioning <── Phase D: Admin Spatial Command Centre
+```
+
+### Phase A — Hospital Operations `[In Progress / Pending Verification]`
+- **Hospital Portal Deployment:** Deployed to production on Vercel at [https://raah-care-hospital.vercel.app](https://raah-care-hospital.vercel.app) with SPA rewrites; production login page verified.
+- **Hospital Entity Registration:** Provision a production test hospital via the SYSTEM_ADMIN API (`POST /api/v1/hospitals`) with realistic trauma capabilities and bed quotas.
+- **Resource Configuration:** Configure geolocation coordinates, ICU/ER bed capacity, and emergency capabilities.
+- **Hospital Staff Credentials:** Create and link Supabase identities for hospital personnel (`HOSPITAL_ADMIN`, `DOCTOR`).
+- **Authentication & Role Verification:** Verify `HOSPITAL_ADMIN` and `DOCTOR` authentication boundaries on the production deployment.
+- **Live Dashboard Verification:** Confirm the live hospital dashboard accurately displays real-time capacity and inbound emergency queues once hospital entity and staff accounts are established.
+
+### Phase B — Ambulance Operations `[Planned]`
+- **Crew Identity Provisioning:** Generate dedicated Supabase authentication credentials for `AMBULANCE_DRIVER` and `PARAMEDIC` roles.
+- **Fleet Association:** Associate crew accounts with the existing production ambulance record `RAAH-SMOKE-01` (`MH01-AMB-001`).
+- **Portal Authentication Verification:** Verify crew login and session lifecycle in `apps/ambulance-web`.
+- **Operational State Transitions:** Validate crew assignment workflow, vehicle readiness transitions (`AVAILABLE`, `DISPATCHED`, `ON_SCENE`, `PATIENT_ONBOARD`), and camera QR scanning.
+
+### Phase C — Controlled End-to-End Emergency Test `[Planned]`
+- **Dedicated Test Identity:** Conduct testing strictly with a designated test patient account; existing production incident records (such as `RAAH-2026-000003`) remain untouched.
+- **Pre-requisite Gate:** Test SOS is triggered only after hospital and ambulance operational resources are fully established.
+- **Complete Journey Validation:** Verify the entire multi-interface lifecycle:
+  `Patient SOS` → `Backend Intake` → `Admin Supervision` → `Ambulance Dispatch & Acceptance` → `Cura Card QR Scan` → `Hospital Reception` → `Digital Handover & Case Resolution`.
+- **Cross-Interface Consistency:** Verify status transitions propagate simultaneously across Patient, Ambulance, Hospital, and Admin interfaces.
+
+### Phase D — Admin Spatial Command Centre `[Planned]`
+- **Live Cartographic Overview:** Integrate interactive map rendering in `apps/admin-web` Control Centre.
+- **Multi-Entity Geolocation:** Display real-time incident coordinates, ambulance telemetry positions, and hospital locations.
+- **Status & Capacity Markers:** Render color-coded visual markers for unit readiness, case acuity, and ER diversion status.
+- **Route & ETA Visualization:** Visualize calculated transit corridors (incident → ambulance → hospital) and real-time travel estimates.
+
+### Phase E — Admin User Provisioning `[Planned]`
+- **Administrative Provisioning UI:** Develop an interactive staff management interface within `apps/admin-web` (`/users`).
+- **Role & Scope Assignment:** Support guided provisioning of `DISPATCHER`, `HOSPITAL_ADMIN`, `DOCTOR`, `AMBULANCE_DRIVER`, and `PARAMEDIC`.
+- **Entity Linking:** Visually associate staff with specific hospitals or ambulance vehicles.
+- **RBAC Enforcement:** Enforce strict `SYSTEM_ADMIN` privilege gating on all provisioning endpoints (`POST /api/v1/auth/users`).
 
 ---
 
 ## Known Operational Considerations & Continuation Path
 
 1. **Camera Permissions over Network (LAN Testing)**: Modern browsers block `navigator.mediaDevices.getUserMedia` when accessed over unencrypted HTTP (except on `localhost`). When testing responder QR scanning across physical mobile devices on a local Wi-Fi network, run the development server behind an HTTPS tunnel (such as `cloudflared` or `ngrok`).
-2. **Privileged Demo Accounts**: Patient accounts can self-register via the Patient Portal. Privileged responder accounts (`PARAMEDIC`, `DOCTOR`, `DISPATCHER`) must have their roles provisioned in the database via seed scripts or administrative endpoints (`POST /api/v1/auth/users`).
-3. **Production Deployment**: The backend is prepared for containerized deployment (e.g., Railway, Render, Fly.io, or AWS ECS), and the four frontend Vite applications are ready for deployment to Vercel or Netlify.
+2. **Privileged Production Accounts**: Patient accounts self-register via the Patient Portal. Privileged responder accounts (`PARAMEDIC`, `DOCTOR`, `DISPATCHER`, `SYSTEM_ADMIN`) are provisioned via administrative endpoints (`POST /api/v1/auth/users`) with strict RBAC enforcement.
+3. **Production Deployments**:
+   - Backend: Hosted on Render at `https://raah-care-api.onrender.com/api/v1`.
+   - Patient Web: Hosted on Vercel at `https://raah-care.vercel.app`.
+   - Admin Web: Hosted on Vercel at `https://raah-care-admin.vercel.app`.
+   - Ambulance Web: Deployed on Vercel.
+   - Hospital Web: Hosted on Vercel at `https://raah-care-hospital.vercel.app` (authentication and backend data verification pending).

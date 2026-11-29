@@ -8,6 +8,25 @@ The changelog tracks meaningful project-level changes. It does not replace Git c
 
 ### Development
 
+- **30 November 2026 — Admin Portal Phase 1 Deployment, Telemetry Bugfix & Roadmap Alignment:**
+  - **Admin Phase 1 (Live Telemetry & Modular Routing)**:
+    - Implemented dedicated route handlers and modular pages in `apps/admin-web`: `AdminDashboardPage`, `AdminControlCentrePage`, `AdminEmergenciesPage`, `AdminAmbulancesPage`, `AdminHospitalsPage`, and `AdminUsersPage`.
+    - Integrated live backend APIs (`GET /api/v1/emergencies`, `GET /api/v1/ambulances`, `GET /api/v1/hospitals`), eliminating mocked or hardcoded statistics.
+    - Added loading indicators, error banners, and informative empty states for all views.
+    - Set dispatch response SLA display to `N/A` honestly until automated timestamp analytics are operational.
+    - Verified and deployed to production at `https://raah-care-admin.vercel.app` (commit `adb0247`).
+  - **Fleet Metric Bugfix (`a05ad25`)**:
+    - Fixed active mission vehicle interpolation bug in `AdminDashboardPage.tsx` where an array was passed into JSX (`[object Object]`), converting to a numeric count.
+    - Clarified ambulance availability: vehicle with status `PATIENT_ONBOARD` presented as **Occupied / Patient Onboard** and unavailable for new dispatch.
+    - Updated unit test suites in `apps/admin-web`, maintaining 100% test pass rate.
+  - **Hospital Portal Production Deployment (`apps/hospital-web`)**:
+    - Deployed to Vercel at `https://raah-care-hospital.vercel.app` with SPA rewrites.
+    - Verified production login interface; marked status as Deployed — Authentication/Backend Verification Pending until test hospital entity registration and staff provisioning occur in Phase A.
+  - **Project Documentation & Roadmap**:
+    - Updated `README.md`, `docs/01-portals/ADMIN_PORTAL.md`, and `docs/04-project-management/MILESTONES.md` with current production status across Patient, Ambulance, Admin, and Backend components.
+    - Articulated the core research objective ("resource-aware emergency allocation and multi-interface visibility across Patient, Ambulance, Hospital, and Admin systems") and mapped the end-to-end demonstration lifecycle.
+    - Formalized the next implementation roadmap (Phases A through E: Hospital Operations, Ambulance Operations, Controlled End-to-End Test, Admin Spatial Command Centre, and Admin User Provisioning).
+
 - **27–28 November 2026 — M9.3–M9.7 Finalization, Cura Card & Monorepo Pass:**
   - **M9.3 (Patient Emergency History & Navigation)**: Connected `apps/patient-web` to live backend emergency lifecycle; resolved `/login` → `/register` authentication routing bounce; verified emergency timeline and status polling.
   - **M9.4 (Patient Clinical Profile APIs)**: Created `PatientsModule` with `GET /api/v1/patients/me` and `PATCH /api/v1/patients/me`; wired `MedicalProfilePage.tsx` and `PatientSettingsPage.tsx` to live backend endpoints for allergies, chronic conditions, and emergency contact persistence.

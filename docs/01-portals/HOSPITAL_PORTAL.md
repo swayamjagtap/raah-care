@@ -1,15 +1,19 @@
 # RAAH-CARE — Hospital & Emergency Department Portal Specification
 
 **Application Directory:** `apps/hospital-web`  
+**Production Deployment:** [https://raah-care-hospital.vercel.app](https://raah-care-hospital.vercel.app)  
 **Default Development Port:** `http://localhost:5175`  
 **Primary User Roles:** `DOCTOR`, `HOSPITAL_ADMIN`  
-**Last Updated:** 28 November 2026  
+**Status:** **Deployed — Authentication/Backend Verification Pending**  
+**Last Updated:** 30 November 2026  
 
 ---
 
 ## 1. Overview & Purpose
 
 The Hospital Portal provides Emergency Department (ED) clinicians and administrators with real-time situational awareness. It tracks inbound ambulances, manages ICU/Oxygen/Ventilator bed capacities, pre-populates trauma intake records via Cura Card scanning, and finalizes digital handovers from incoming paramedics.
+
+The application is deployed in production on Vercel at [https://raah-care-hospital.vercel.app](https://raah-care-hospital.vercel.app). The production login interface is verified. However, no hospital entity records or hospital staff accounts (`HOSPITAL_ADMIN`, `DOCTOR`) have been provisioned in the production database yet. Operational utilization, authenticated workflow verification, and live dashboard data display remain pending under Phase A.
 
 ---
 

@@ -60,8 +60,13 @@ The tracker should be updated as work progresses and should reflect actual imple
 | M3 — Frontend Foundation | COMPLETED | Historical foundation. |
 | M4 / M9.3 — Patient Portal Implementation (`apps/patient-web`) | COMPLETED | Patient signup, login, emergency SOS request, live response status, medical profile, Cura Card viewer & QR generator. Port 5173. |
 | Ambulance Portal Implementation (`apps/ambulance-web`) | COMPLETED | Missions, GPS routing, camera-based Cura Card scanner (`jsQR`), digital handover initiation. Port 5174. |
-| Hospital Portal Implementation (`apps/hospital-web`) | COMPLETED | Inbound emergency queue, bed/resource matrix, trauma intake Cura Card scanner, handover reception. Port 5175. |
-| Admin / Dispatch Portal Implementation (`apps/admin-web`) | COMPLETED | Global dispatch supervision, ambulance fleet tracking, hospital diversion status, audit log reviews. Port 5176. |
+| Hospital Portal Implementation (`apps/hospital-web`) | DEPLOYED (VERIFICATION PENDING) | Deployed to Vercel at `https://raah-care-hospital.vercel.app`. Production login interface verified. Hospital registration and staff provisioning pending under Phase A. |
+| Admin / Dispatch Portal Implementation (`apps/admin-web`) | COMPLETED & DEPLOYED | Phase 1 deployed at `https://raah-care-admin.vercel.app`. Modular routing, live PostgreSQL-backed telemetry, fleet readiness presentation (`a05ad25`). |
+| Phase A: Hospital Operations | IN PROGRESS (PENDING VERIFICATION) | Hospital portal deployed at `https://raah-care-hospital.vercel.app`. Pending: register test hospital via API, configure capacity, provision doctor/admin credentials, and verify live dashboard. |
+| Phase B: Ambulance Operations | PLANNED | Provision `AMBULANCE_DRIVER`/`PARAMEDIC` credentials, link with `MH01-AMB-001`, verify crew auth and state machine. |
+| Phase C: Controlled End-to-End Emergency Test | PLANNED | Validate complete journey (Patient SOS → Dispatch → Crew Response → Hospital Reception → Handover). |
+| Phase D: Admin Spatial Command Centre | PLANNED | Live interactive map with incident, ambulance, and hospital coordinates, routing corridors, and ETAs. |
+| Phase E: Admin User Provisioning | PLANNED | Interactive visual staff provisioning UI with role assignment and entity linking in `/users`. |
 | Shared Monorepo Packages | COMPLETED | `@raah/shared-types`, `@raah/auth`, `@raah/api-client` established and linked via workspace protocol. |
 
 ## 5. Integration and Testing Tasks

@@ -805,6 +805,65 @@ M3 establishes the production-quality frontend foundation in `apps/web` connecte
 - Extended Vitest timeout to 30000ms in `backend/vitest.config.ts` to prevent parallel hook timeouts on Windows.
 - Verified monorepo with 438 passing automated tests (363 backend, 75 frontend) and 100% clean production builds across all 5 workspace projects.
 
+### M10 – Admin Portal Phase 1: Live Telemetry Dashboard & Modular Routing
+- **Status: Completed & Deployed**
+- **Deployment URL:** [https://raah-care-admin.vercel.app](https://raah-care-admin.vercel.app)
+- **Commits:** `adb0247` (`feat(admin-web): implement live telemetry dashboard and modular routing`), `a05ad25` (`fix(admin-web): correct fleet mission count and readiness labels`)
+- **Implemented Scope:**
+  - Modular routing in `apps/admin-web/src/App.tsx` with dedicated page components:
+    - `/dashboard` (`AdminDashboardPage.tsx`): live database counts for emergencies, ambulances, and hospitals.
+    - `/control-centre` (`AdminControlCentrePage.tsx`): live operational summary without simulated dispatch activity.
+    - `/emergencies` (`AdminEmergenciesPage.tsx`): live emergency incident table.
+    - `/ambulances` (`AdminAmbulancesPage.tsx`): live fleet view with vehicle readiness and call sign tracking.
+    - `/hospitals` (`AdminHospitalsPage.tsx`): live hospital capacity view with empty state guidance.
+    - `/users` (`AdminUsersPage.tsx`): administrative RBAC reference page.
+  - Active navigation highlighting and responsive sidebar in `AdminLayout.tsx`.
+  - Replaced hardcoded dashboard statistics with real PostgreSQL-backed data from `GET /api/v1/emergencies`, `GET /api/v1/ambulances`, and `GET /api/v1/hospitals`.
+  - Dispatch SLA displayed as `N/A` honestly until automated timestamp analytics exist.
+  - Fixed fleet mission metric interpolation bug where active units rendered as `[object Object]` in JSX; corrected to scalar count.
+  - Corrected vehicle readiness presentation: `PATIENT_ONBOARD` accurately reflects as **Occupied / Patient Onboard** (unavailable for new dispatch).
+- **Verification Evidence:**
+  - 13/13 passing automated Vitest tests across `apps/admin-web`.
+  - Clean production build (`tsc -b && vite build`).
+  - Production deployment verified at `https://raah-care-admin.vercel.app`.
+
+---
+
+## 12. Next Implementation Roadmap (Phases A–E)
+
+The upcoming implementation roadmap transitions the deployed platform into a fully validated, end-to-end multi-stakeholder demonstration:
+
+### Phase A — Hospital Operations `[In Progress / Pending Verification]`
+- Hospital Portal deployed to production on Vercel at [https://raah-care-hospital.vercel.app](https://raah-care-hospital.vercel.app) with SPA rewrite rules; production login page verified.
+- Register test hospital via SYSTEM_ADMIN API (`POST /api/v1/hospitals`).
+- Configure hospital geolocation, emergency capabilities, and ER/ICU bed capacity.
+- Create and associate hospital user credentials (`User.hospitalId` for `HOSPITAL_ADMIN` and `DOCTOR`).
+- Verify authentication and access control boundaries for `HOSPITAL_ADMIN` and `DOCTOR` against production backend.
+- Verify live hospital dashboard displays real-time capacity and inbound queues.
+
+### Phase B — Ambulance Operations `[Planned]`
+- Create dedicated Supabase authentication credentials for `AMBULANCE_DRIVER` and `PARAMEDIC`.
+- Associate crew accounts with the existing production ambulance record `RAAH-SMOKE-01` (`MH01-AMB-001`).
+- Verify Ambulance Portal authentication and role verification in `apps/ambulance-web`.
+- Validate operational workflow, vehicle state transitions (`AVAILABLE`, `DISPATCHED`, `ON_SCENE`, `PATIENT_ONBOARD`), and camera-based Cura Card QR scanning.
+
+### Phase C — Controlled End-to-End Emergency Test `[Planned]`
+- Utilize a dedicated test patient account (preserve existing production records such as `RAAH-2026-000003`).
+- Validate complete multi-interface flow:
+  `Patient SOS` → `Backend Intake` → `Admin Supervision` → `Ambulance Dispatch` → `Crew Response & QR Scan` → `Hospital Reception` → `Digital Handover & Resolution`.
+- Gated: test SOS is triggered only after hospital and ambulance operational resources are established.
+
+### Phase D — Admin Spatial Command Centre `[Planned]`
+- Implement interactive live mapping in `apps/admin-web` Control Centre.
+- Render incident geolocation coordinates, ambulance GPS telemetry, and hospital locations.
+- Display status markers, capacity indicators, transit corridors (incident → ambulance → hospital), and real-time ETAs.
+
+### Phase E — Admin User Provisioning `[Planned]`
+- Develop interactive staff management UI in `apps/admin-web` (`/users`).
+- Support role selection (`DISPATCHER`, `HOSPITAL_ADMIN`, `DOCTOR`, `AMBULANCE_DRIVER`, `PARAMEDIC`).
+- Enable entity linking to specific hospitals and ambulance vehicles.
+- Enforce strict `SYSTEM_ADMIN` RBAC authorization on all provisioning actions.
+
 ## 10. Testing and Validation Milestone
 
 Testing should cover:

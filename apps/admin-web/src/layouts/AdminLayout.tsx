@@ -1,10 +1,17 @@
 import React from 'react';
-import { Outlet, Link, useNavigate } from 'react-router';
+import { Outlet, Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '@raah/auth';
 import { ShieldAlert, LogOut } from 'lucide-react';
 import { getRoleDisplayName, UserRole } from '@raah/shared-types';
 
 const CURRENT_YEAR = new Date().getFullYear();
+
+const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+    isActive
+      ? 'bg-amber-100/80 text-amber-900 font-bold shadow-2xs'
+      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+  }`;
 
 export const AdminLayout: React.FC = () => {
   const { profile, signOut } = useAuth();
@@ -28,25 +35,25 @@ export const AdminLayout: React.FC = () => {
               <span>{portalName}</span>
             </Link>
             {profile && (
-              <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-                <Link to="/dashboard" className="hover:text-amber-600 transition-colors">
+              <nav className="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <NavLink to="/dashboard" className={getNavLinkClass}>
                   Dashboard
-                </Link>
-                <Link to="/control-centre" className="hover:text-amber-600 transition-colors">
+                </NavLink>
+                <NavLink to="/control-centre" className={getNavLinkClass}>
                   Control Centre
-                </Link>
-                <Link to="/emergencies" className="hover:text-amber-600 transition-colors">
+                </NavLink>
+                <NavLink to="/emergencies" className={getNavLinkClass}>
                   Emergencies
-                </Link>
-                <Link to="/ambulances" className="hover:text-amber-600 transition-colors">
+                </NavLink>
+                <NavLink to="/ambulances" className={getNavLinkClass}>
                   Ambulances
-                </Link>
-                <Link to="/hospitals" className="hover:text-amber-600 transition-colors">
+                </NavLink>
+                <NavLink to="/hospitals" className={getNavLinkClass}>
                   Hospitals
-                </Link>
-                <Link to="/users" className="hover:text-amber-600 transition-colors">
+                </NavLink>
+                <NavLink to="/users" className={getNavLinkClass}>
                   Users
-                </Link>
+                </NavLink>
               </nav>
             )}
           </div>

@@ -1,15 +1,66 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { AdminDashboardPage } from './AdminDashboardPage';
 import { useAuth } from '@raah/auth';
 import { UserRole } from '@raah/shared-types';
+import { emergenciesApi, ambulancesApi, hospitalsApi } from '@raah/api-client';
 
 vi.mock('@raah/auth', () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock('@raah/api-client', () => ({
+  emergenciesApi: {
+    getAll: vi.fn(),
+  },
+  ambulancesApi: {
+    getAll: vi.fn(),
+  },
+  hospitalsApi: {
+    getAll: vi.fn(),
+  },
+}));
+
 describe('AdminDashboardPage', () => {
-  it('renders Dispatcher Dashboard for DISPATCHER role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(emergenciesApi.getAll).mockResolvedValue({
+      data: [
+        {
+          id: 'case-1',
+          caseNumber: 'CASE-001',
+          priority: 'CRITICAL',
+          status: 'DISPATCHING',
+          incidentAddress: 'MG Road, Pune',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ] as any,
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    });
+    vi.mocked(ambulancesApi.getAll).mockResolvedValue({
+      data: [
+        {
+          id: 'amb-1',
+          registrationNumber: 'MH01-AMB-001',
+          callSign: 'RAAH-SMOKE-01',
+          type: 'BLS',
+          status: 'AVAILABLE',
+          isAvailable: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ] as any,
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    });
+    vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+      data: [] as any,
+      meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+    });
+  });
+
+  it('renders Dispatcher Dashboard for DISPATCHER role with live metrics', async () => {
     vi.mocked(useAuth).mockReturnValue({
       profile: {
         id: 'disp-1',
@@ -20,16 +71,28 @@ describe('AdminDashboardPage', () => {
       },
     } as any);
 
-    render(<AdminDashboardPage />);
+    render(
+      <MemoryRouter>
+        <AdminDashboardPage />
+      </MemoryRouter>,
+    );
+
     expect(screen.getByText('Dispatcher Dashboard')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Emergency intake, assisted triage, ambulance coordination, and hospital destination management.',
       ),
     ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('1 Active Cases')).toBeInTheDocument();
+      expect(screen.getByText('1 Unit Deployed')).toBeInTheDocument();
+      expect(screen.getByText('0 Connected')).toBeInTheDocument();
+      expect(screen.getByText('N/A')).toBeInTheDocument();
+    });
   });
 
-  it('renders Admin Dashboard for SYSTEM_ADMIN role', () => {
+  it('renders Admin Dashboard for SYSTEM_ADMIN role', async () => {
     vi.mocked(useAuth).mockReturnValue({
       profile: {
         id: 'admin-sys-1',
@@ -40,7 +103,17 @@ describe('AdminDashboardPage', () => {
       },
     } as any);
 
-    render(<AdminDashboardPage />);
+    render(
+      <MemoryRouter>
+        <AdminDashboardPage />
+      </MemoryRouter>,
+    );
+
     expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('1 Active Cases')).toBeInTheDocument();
+    });
   });
 });
+

@@ -139,3 +139,24 @@ export const curaCardApi = {
       body: JSON.stringify(payload),
     }),
 };
+
+export const ambulancesApi = {
+  getAll: (params?: Record<string, string>) => {
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    return apiClient<import('@raah/shared-types').PaginatedResponse<import('@raah/shared-types').Ambulance>>(`/ambulances${query}`);
+  },
+
+  getById: (id: string) =>
+    apiClient<import('@raah/shared-types').Ambulance>(`/ambulances/${id}`),
+};
+
+export const hospitalsApi = {
+  getAll: (params?: Record<string, string>) => {
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
+    return apiClient<import('@raah/shared-types').PaginatedResponse<import('@raah/shared-types').Hospital>>(`/hospitals${query}`);
+  },
+
+  getById: (id: string) =>
+    apiClient<import('@raah/shared-types').Hospital>(`/hospitals/${id}`),
+};
+

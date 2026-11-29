@@ -5,6 +5,11 @@ import { UserRole } from '@raah/shared-types';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { AdminControlCentrePage } from './pages/AdminControlCentrePage';
+import { AdminEmergenciesPage } from './pages/AdminEmergenciesPage';
+import { AdminAmbulancesPage } from './pages/AdminAmbulancesPage';
+import { AdminHospitalsPage } from './pages/AdminHospitalsPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 
 export const App: React.FC = () => {
   return (
@@ -27,7 +32,7 @@ export const App: React.FC = () => {
               path="/control-centre"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN]}>
-                  <AdminDashboardPage />
+                  <AdminControlCentrePage />
                 </ProtectedRoute>
               }
             />
@@ -35,7 +40,7 @@ export const App: React.FC = () => {
               path="/emergencies"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN]}>
-                  <AdminDashboardPage />
+                  <AdminEmergenciesPage />
                 </ProtectedRoute>
               }
             />
@@ -43,7 +48,7 @@ export const App: React.FC = () => {
               path="/ambulances"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN]}>
-                  <AdminDashboardPage />
+                  <AdminAmbulancesPage />
                 </ProtectedRoute>
               }
             />
@@ -51,7 +56,7 @@ export const App: React.FC = () => {
               path="/hospitals"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN]}>
-                  <AdminDashboardPage />
+                  <AdminHospitalsPage />
                 </ProtectedRoute>
               }
             />
@@ -59,7 +64,7 @@ export const App: React.FC = () => {
               path="/users"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN]}>
-                  <AdminDashboardPage />
+                  <AdminUsersPage />
                 </ProtectedRoute>
               }
             />
@@ -73,5 +78,6 @@ export const App: React.FC = () => {
     </AuthProvider>
   );
 };
+
 
 export default App;

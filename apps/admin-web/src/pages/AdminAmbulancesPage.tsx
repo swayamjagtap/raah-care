@@ -3,6 +3,25 @@ import { Ambulance as AmbulanceIcon, RefreshCw, AlertCircle } from 'lucide-react
 import type { Ambulance } from '@raah/shared-types';
 import { ambulancesApi } from '@raah/api-client';
 
+function getDispatchReadiness(amb: Ambulance): { label: string; className: string } {
+  if (amb.status === 'PATIENT_ONBOARD') {
+    return { label: 'Occupied / Patient Onboard', className: 'text-amber-700' };
+  }
+  if (amb.status === 'TRANSPORTING') {
+    return { label: 'In Transit / Transporting', className: 'text-amber-700' };
+  }
+  if (amb.status === 'ASSIGNED' || amb.status === 'EN_ROUTE' || amb.status === 'AT_SCENE') {
+    return { label: 'Dispatched / On Mission', className: 'text-amber-700' };
+  }
+  if (amb.status === 'OUT_OF_SERVICE') {
+    return { label: 'Out of Service / Offline', className: 'text-slate-500' };
+  }
+  if (amb.isAvailable && amb.status === 'AVAILABLE') {
+    return { label: 'Available / Ready for Dispatch', className: 'text-emerald-700' };
+  }
+  return { label: 'Unavailable / Off Duty', className: 'text-slate-500' };
+}
+
 export const AdminAmbulancesPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -83,43 +102,43 @@ export const AdminAmbulancesPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {ambulances.map((amb) => (
-            <div
-              key={amb.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-blue-300 transition-colors space-y-3"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-base font-bold text-slate-900">{amb.callSign}</div>
-                  <div className="text-xs font-mono text-slate-500">{amb.registrationNumber}</div>
-                </div>
-                <span
-                  className={`inline-block px-2.5 py-1 rounded-full text-2xs font-semibold ${
-                    amb.status === 'AVAILABLE'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}
-                >
-                  {amb.status}
-                </span>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 space-y-2 text-xs">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-slate-400">Vehicle Type:</span>
-                  <span className="font-semibold text-slate-900">{amb.type}</span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-slate-400">Dispatch Readiness:</span>
+          {ambulances.map((amb) => {
+            const readiness = getDispatchReadiness(amb);
+            return (
+              <div
+                key={amb.id}
+                className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-blue-300 transition-colors space-y-3"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="text-base font-bold text-slate-900">{amb.callSign}</div>
+                    <div className="text-xs font-mono text-slate-500">{amb.registrationNumber}</div>
+                  </div>
                   <span
-                    className={`font-semibold ${
-                      amb.isAvailable ? 'text-emerald-700' : 'text-slate-500'
+                    className={`inline-block px-2.5 py-1 rounded-full text-2xs font-semibold ${
+                      amb.status === 'AVAILABLE'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : amb.status === 'PATIENT_ONBOARD' || amb.status === 'TRANSPORTING' || amb.status === 'ASSIGNED' || amb.status === 'EN_ROUTE' || amb.status === 'AT_SCENE'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
                     }`}
                   >
-                    {amb.isAvailable ? 'Available / On Duty' : 'Offline / Inactive'}
+                    {amb.status.replace(/_/g, ' ')}
                   </span>
                 </div>
+
+                <div className="pt-2 border-t border-slate-100 space-y-2 text-xs">
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span className="text-slate-400">Vehicle Type:</span>
+                    <span className="font-semibold text-slate-900">{amb.type}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span className="text-slate-400">Dispatch Readiness:</span>
+                    <span className={`font-semibold ${readiness.className}`}>
+                      {readiness.label}
+                    </span>
+                  </div>
 
                 <div className="flex items-center justify-between text-slate-600">
                   <span className="text-slate-400">Base Hospital:</span>
@@ -149,8 +168,9 @@ export const AdminAmbulancesPage: React.FC = () => {
                 <span>ID: {amb.type}</span>
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
+      </div>
       )}
     </div>
   );

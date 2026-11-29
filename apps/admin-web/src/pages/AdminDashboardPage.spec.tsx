@@ -115,5 +115,43 @@ describe('AdminDashboardPage', () => {
       expect(screen.getByText('1 Active Cases')).toBeInTheDocument();
     });
   });
+
+  it('correctly calculates numeric On Mission count when vehicle status is PATIENT_ONBOARD', async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      profile: {
+        id: 'admin-1',
+        name: 'Admin',
+        role: UserRole.SYSTEM_ADMIN,
+        isActive: true,
+      },
+    } as any);
+
+    vi.mocked(ambulancesApi.getAll).mockResolvedValue({
+      data: [
+        {
+          id: 'amb-1',
+          registrationNumber: 'MH01-AMB-001',
+          callSign: 'RAAH-SMOKE-01',
+          type: 'BLS',
+          status: 'PATIENT_ONBOARD',
+          isAvailable: false,
+        },
+      ] as any,
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminDashboardPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      // Must render "0 Available / 1 On Mission" (and NOT "[object Object]")
+      expect(screen.getByText('0 Available / 1 On Mission')).toBeInTheDocument();
+      expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
+    });
+  });
 });
+
 

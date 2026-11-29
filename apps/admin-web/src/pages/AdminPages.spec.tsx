@@ -106,8 +106,37 @@ describe('Admin Web Modular Pages', () => {
       await waitFor(() => {
         expect(screen.getByText('RAAH-SMOKE-01')).toBeInTheDocument();
         expect(screen.getByText('MH01-AMB-001')).toBeInTheDocument();
-        expect(screen.getByText('Available / On Duty')).toBeInTheDocument();
+        expect(screen.getByText('Available / Ready for Dispatch')).toBeInTheDocument();
         expect(screen.getByText('Dan Driver (AMBULANCE_DRIVER)')).toBeInTheDocument();
+      });
+    });
+
+    it('accurately represents PATIENT_ONBOARD as Occupied / Patient Onboard (unavailable for dispatch)', async () => {
+      vi.mocked(ambulancesApi.getAll).mockResolvedValue({
+        data: [
+          {
+            id: 'amb-1',
+            registrationNumber: 'MH01-AMB-001',
+            callSign: 'RAAH-SMOKE-01',
+            type: 'BLS',
+            status: 'PATIENT_ONBOARD',
+            isAvailable: false,
+            createdAt: '2026-11-29T10:00:00Z',
+            updatedAt: '2026-11-29T10:00:00Z',
+          },
+        ] as any,
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+      });
+
+      render(
+        <MemoryRouter>
+          <AdminAmbulancesPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Occupied / Patient Onboard')).toBeInTheDocument();
+        expect(screen.getByText('PATIENT ONBOARD')).toBeInTheDocument();
       });
     });
   });

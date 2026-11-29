@@ -81,7 +81,7 @@ export const AdminDashboardPage: React.FC = () => {
   const idleAmbulances = ambulances.filter((a) => a.status === 'AVAILABLE').length;
   const onMissionAmbulances = ambulances.filter(
     (a) => a.status !== 'AVAILABLE' && a.status !== 'OUT_OF_SERVICE',
-  );
+  ).length;
   const totalHospitals = hospitals.length;
   const operationalHospitals = hospitals.filter(
     (h) => h.status === 'OPERATIONAL',
@@ -311,10 +311,12 @@ export const AdminDashboardPage: React.FC = () => {
                         className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-semibold ${
                           amb.status === 'AVAILABLE'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            : amb.status === 'PATIENT_ONBOARD' || amb.status === 'TRANSPORTING' || amb.status === 'ASSIGNED' || amb.status === 'EN_ROUTE' || amb.status === 'AT_SCENE'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}
                       >
-                        {amb.status}
+                        {amb.status.replace(/_/g, ' ')}
                       </span>
                     </div>
                   </div>

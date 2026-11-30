@@ -34,10 +34,20 @@ export class EmergenciesController {
     return this.emergenciesService.create(dto, user ? user.userId : null);
   }
 
-  @Roles(UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN)
+  @Roles(
+    UserRole.DISPATCHER,
+    UserRole.SYSTEM_ADMIN,
+    UserRole.PARAMEDIC,
+    UserRole.AMBULANCE_DRIVER,
+    UserRole.HOSPITAL_ADMIN,
+    UserRole.DOCTOR,
+  )
   @Get()
-  findAll(@Query() query: QueryEmergenciesDto) {
-    return this.emergenciesService.findAll(query);
+  findAll(
+    @Query() query: QueryEmergenciesDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.emergenciesService.findAll(query, user);
   }
 
   @Roles(

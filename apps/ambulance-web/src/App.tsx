@@ -6,6 +6,11 @@ import { AmbulanceLayout } from './layouts/AmbulanceLayout';
 import { AmbulanceLoginPage } from './pages/AmbulanceLoginPage';
 import { AmbulanceDashboardPage } from './pages/AmbulanceDashboardPage';
 import { AmbulanceScannerPage } from './pages/AmbulanceScannerPage';
+import { AmbulanceMissionsPage } from './pages/AmbulanceMissionsPage';
+import { AmbulanceNavigationPage } from './pages/AmbulanceNavigationPage';
+import { AmbulanceHandoverPage } from './pages/AmbulanceHandoverPage';
+import { AmbulanceHistoryPage } from './pages/AmbulanceHistoryPage';
+import { AmbulanceVehiclePage } from './pages/AmbulanceVehiclePage';
 
 export const App: React.FC = () => {
   return (
@@ -32,7 +37,7 @@ export const App: React.FC = () => {
                 <ProtectedRoute
                   allowedRoles={[UserRole.AMBULANCE_DRIVER, UserRole.PARAMEDIC]}
                 >
-                  <AmbulanceDashboardPage />
+                  <AmbulanceMissionsPage />
                 </ProtectedRoute>
               }
             />
@@ -42,7 +47,7 @@ export const App: React.FC = () => {
                 <ProtectedRoute
                   allowedRoles={[UserRole.AMBULANCE_DRIVER, UserRole.PARAMEDIC]}
                 >
-                  <AmbulanceDashboardPage />
+                  <AmbulanceNavigationPage />
                 </ProtectedRoute>
               }
             />
@@ -52,7 +57,7 @@ export const App: React.FC = () => {
                 <ProtectedRoute
                   allowedRoles={[UserRole.AMBULANCE_DRIVER, UserRole.PARAMEDIC]}
                 >
-                  <AmbulanceDashboardPage />
+                  <AmbulanceHandoverPage />
                 </ProtectedRoute>
               }
             />
@@ -72,7 +77,7 @@ export const App: React.FC = () => {
                 <ProtectedRoute
                   allowedRoles={[UserRole.AMBULANCE_DRIVER, UserRole.PARAMEDIC]}
                 >
-                  <AmbulanceDashboardPage />
+                  <AmbulanceHistoryPage />
                 </ProtectedRoute>
               }
             />
@@ -82,7 +87,7 @@ export const App: React.FC = () => {
                 <ProtectedRoute
                   allowedRoles={[UserRole.AMBULANCE_DRIVER, UserRole.PARAMEDIC]}
                 >
-                  <AmbulanceDashboardPage />
+                  <AmbulanceVehiclePage />
                 </ProtectedRoute>
               }
             />

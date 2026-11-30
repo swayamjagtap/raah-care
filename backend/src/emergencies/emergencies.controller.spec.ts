@@ -65,14 +65,15 @@ describe('EmergenciesController', () => {
     expect(service.create).toHaveBeenCalledWith(dto, 'user-123');
   });
 
-  it('delegates findAll to service', async () => {
+  it('delegates findAll to service with optional user context', async () => {
     const query = { page: 1, limit: 10 };
+    const mockUser: any = { userId: 'u-1', role: 'PARAMEDIC', ambulanceId: 'amb-1' };
     const expected = { data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } };
     service.findAll.mockResolvedValue(expected);
 
-    const result = await controller.findAll(query);
+    const result = await controller.findAll(query, mockUser);
     expect(result).toBe(expected);
-    expect(service.findAll).toHaveBeenCalledWith(query);
+    expect(service.findAll).toHaveBeenCalledWith(query, mockUser);
   });
 
   it('delegates findOne to service', async () => {

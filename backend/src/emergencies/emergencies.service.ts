@@ -172,15 +172,45 @@ export class EmergenciesService {
     return emergency;
   }
 
-  async findAll(query: QueryEmergenciesDto) {
+  async findAll(query: QueryEmergenciesDto, user?: AuthenticatedUser) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
 
-    const where: {
-      status?: CaseStatus;
-      priority?: CasePriority;
-    } = {};
+    // Strict scope guard: Clinical/crew users without assigned facility/unit see no records
+    if (user) {
+      if (
+        (user.role === UserRole.PARAMEDIC || user.role === UserRole.AMBULANCE_DRIVER) &&
+        !user.ambulanceId
+      ) {
+        return {
+          data: [],
+          meta: {
+            total: 0,
+            page,
+            limit,
+            totalPages: 0,
+          },
+        };
+      }
+
+      if (
+        (user.role === UserRole.HOSPITAL_ADMIN || user.role === UserRole.DOCTOR) &&
+        !user.hospitalId
+      ) {
+        return {
+          data: [],
+          meta: {
+            total: 0,
+            page,
+            limit,
+            totalPages: 0,
+          },
+        };
+      }
+    }
+
+    const where: any = {};
 
     if (query.status) {
       where.status = query.status;
@@ -188,6 +218,23 @@ export class EmergenciesService {
 
     if (query.priority) {
       where.priority = query.priority;
+    }
+
+    // Role-specific scope filtering
+    if (user) {
+      if (user.role === UserRole.PARAMEDIC || user.role === UserRole.AMBULANCE_DRIVER) {
+        where.assignments = {
+          some: {
+            ambulanceId: user.ambulanceId!,
+          },
+        };
+      } else if (user.role === UserRole.HOSPITAL_ADMIN || user.role === UserRole.DOCTOR) {
+        where.OR = [
+          { destinationHospitalId: user.hospitalId! },
+          { handovers: { some: { hospitalId: user.hospitalId! } } },
+        ];
+      }
+      // SYSTEM_ADMIN and DISPATCHER: unrestricted global operational visibility
     }
 
     const [items, total] = await Promise.all([

@@ -6,6 +6,11 @@ import { HospitalLayout } from './layouts/HospitalLayout';
 import { HospitalLoginPage } from './pages/HospitalLoginPage';
 import { HospitalDashboardPage } from './pages/HospitalDashboardPage';
 import { HospitalScannerPage } from './pages/HospitalScannerPage';
+import { HospitalEmergenciesPage } from './pages/HospitalEmergenciesPage';
+import { HospitalBedsPage } from './pages/HospitalBedsPage';
+import { HospitalResourcesPage } from './pages/HospitalResourcesPage';
+import { HospitalHandoverPage } from './pages/HospitalHandoverPage';
+import { HospitalStaffPage } from './pages/HospitalStaffPage';
 
 export const App: React.FC = () => {
   return (
@@ -28,7 +33,7 @@ export const App: React.FC = () => {
               path="/emergencies"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
-                  <HospitalDashboardPage />
+                  <HospitalEmergenciesPage />
                 </ProtectedRoute>
               }
             />
@@ -36,7 +41,7 @@ export const App: React.FC = () => {
               path="/beds"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
-                  <HospitalDashboardPage />
+                  <HospitalBedsPage />
                 </ProtectedRoute>
               }
             />
@@ -44,7 +49,7 @@ export const App: React.FC = () => {
               path="/resources"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
-                  <HospitalDashboardPage />
+                  <HospitalResourcesPage />
                 </ProtectedRoute>
               }
             />
@@ -52,7 +57,7 @@ export const App: React.FC = () => {
               path="/handover"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
-                  <HospitalDashboardPage />
+                  <HospitalHandoverPage />
                 </ProtectedRoute>
               }
             />
@@ -68,7 +73,7 @@ export const App: React.FC = () => {
               path="/staff"
               element={
                 <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
-                  <HospitalDashboardPage />
+                  <HospitalStaffPage />
                 </ProtectedRoute>
               }
             />

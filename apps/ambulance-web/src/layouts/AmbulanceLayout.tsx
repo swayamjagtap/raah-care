@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Link, useNavigate } from 'react-router';
+import { Outlet, Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '@raah/auth';
 import { Ambulance, LogOut } from 'lucide-react';
 import { getRoleDisplayName, UserRole } from '@raah/shared-types';
@@ -18,6 +18,20 @@ export const AmbulanceLayout: React.FC = () => {
   const isParamedic = profile?.role === UserRole.PARAMEDIC;
   const portalName = isParamedic ? 'RAAH Paramedic Portal' : 'RAAH Ambulance Portal';
 
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `transition-colors py-1 px-1 border-b-2 text-sm font-medium ${
+      isActive
+        ? 'border-blue-600 text-blue-600 font-semibold'
+        : 'border-transparent text-slate-600 hover:text-blue-600 hover:border-slate-300'
+    }`;
+
+  const curaScannerClass = ({ isActive }: { isActive: boolean }) =>
+    `transition-colors py-1 px-1 border-b-2 text-sm font-bold ${
+      isActive
+        ? 'border-sky-600 text-sky-800'
+        : 'border-transparent text-sky-700 hover:text-sky-900 hover:border-sky-300'
+    }`;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
@@ -28,28 +42,28 @@ export const AmbulanceLayout: React.FC = () => {
               <span>{portalName}</span>
             </Link>
             {profile && (
-              <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-                <Link to="/dashboard" className="hover:text-blue-600 transition-colors">
+              <nav className="hidden md:flex items-center gap-4 text-sm font-medium">
+                <NavLink to="/dashboard" className={navLinkClass}>
                   Dashboard
-                </Link>
-                <Link to="/missions" className="hover:text-blue-600 transition-colors">
+                </NavLink>
+                <NavLink to="/missions" className={navLinkClass}>
                   Missions
-                </Link>
-                <Link to="/navigation" className="hover:text-blue-600 transition-colors">
+                </NavLink>
+                <NavLink to="/navigation" className={navLinkClass}>
                   Navigation
-                </Link>
-                <Link to="/handover" className="hover:text-blue-600 transition-colors">
+                </NavLink>
+                <NavLink to="/handover" className={navLinkClass}>
                   Handover
-                </Link>
-                <Link to="/cura-card-scan" className="hover:text-blue-600 transition-colors font-bold text-sky-700">
+                </NavLink>
+                <NavLink to="/cura-card-scan" className={curaScannerClass}>
                   Cura Card Scanner
-                </Link>
-                <Link to="/history" className="hover:text-blue-600 transition-colors">
+                </NavLink>
+                <NavLink to="/history" className={navLinkClass}>
                   History
-                </Link>
-                <Link to="/vehicle" className="hover:text-blue-600 transition-colors">
+                </NavLink>
+                <NavLink to="/vehicle" className={navLinkClass}>
                   Vehicle
-                </Link>
+                </NavLink>
               </nav>
             )}
           </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Link, useNavigate } from 'react-router';
+import { Outlet, Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from '@raah/auth';
 import { Building2, LogOut } from 'lucide-react';
 import { getRoleDisplayName, UserRole } from '@raah/shared-types';
@@ -18,6 +18,20 @@ export const HospitalLayout: React.FC = () => {
   const isDoctor = profile?.role === UserRole.DOCTOR;
   const portalName = isDoctor ? 'RAAH Doctor Portal' : 'RAAH Hospital Dashboard';
 
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `transition-colors py-1 px-1 border-b-2 text-sm font-medium ${
+      isActive
+        ? 'border-emerald-600 text-emerald-700 font-semibold'
+        : 'border-transparent text-slate-600 hover:text-emerald-600 hover:border-slate-300'
+    }`;
+
+  const curaScannerClass = ({ isActive }: { isActive: boolean }) =>
+    `transition-colors py-1 px-1 border-b-2 text-sm font-bold ${
+      isActive
+        ? 'border-sky-600 text-sky-800'
+        : 'border-transparent text-sky-700 hover:text-sky-900 hover:border-sky-300'
+    }`;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
@@ -28,28 +42,28 @@ export const HospitalLayout: React.FC = () => {
               <span>{portalName}</span>
             </Link>
             {profile && (
-              <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-                <Link to="/dashboard" className="hover:text-emerald-600 transition-colors">
+              <nav className="hidden md:flex items-center gap-4 text-sm font-medium">
+                <NavLink to="/dashboard" className={navLinkClass}>
                   Dashboard
-                </Link>
-                <Link to="/emergencies" className="hover:text-emerald-600 transition-colors">
+                </NavLink>
+                <NavLink to="/emergencies" className={navLinkClass}>
                   Incoming Cases
-                </Link>
-                <Link to="/beds" className="hover:text-emerald-600 transition-colors">
+                </NavLink>
+                <NavLink to="/beds" className={navLinkClass}>
                   Beds
-                </Link>
-                <Link to="/resources" className="hover:text-emerald-600 transition-colors">
+                </NavLink>
+                <NavLink to="/resources" className={navLinkClass}>
                   Resources
-                </Link>
-                <Link to="/handover" className="hover:text-emerald-600 transition-colors">
+                </NavLink>
+                <NavLink to="/handover" className={navLinkClass}>
                   Handover
-                </Link>
-                <Link to="/cura-card-scan" className="hover:text-emerald-600 transition-colors font-bold text-sky-700">
+                </NavLink>
+                <NavLink to="/cura-card-scan" className={curaScannerClass}>
                   Cura Card Scanner
-                </Link>
-                <Link to="/staff" className="hover:text-emerald-600 transition-colors">
+                </NavLink>
+                <NavLink to="/staff" className={navLinkClass}>
                   Staff
-                </Link>
+                </NavLink>
               </nav>
             )}
           </div>

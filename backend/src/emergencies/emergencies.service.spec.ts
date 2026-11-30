@@ -225,6 +225,119 @@ describe('EmergenciesService', () => {
         }),
       );
     });
+
+    it('scopes emergency listing to assigned ambulance for PARAMEDIC', async () => {
+      prisma.emergencyCase.findMany.mockResolvedValue([]);
+      prisma.emergencyCase.count.mockResolvedValue(0);
+
+      const user = {
+        userId: 'u-paramedic',
+        supabaseId: 'sub-p',
+        role: UserRole.PARAMEDIC,
+        hospitalId: null,
+        ambulanceId: 'amb-123',
+      };
+
+      await service.findAll({ status: CaseStatus.AMBULANCE_EN_ROUTE }, user);
+
+      expect(prisma.emergencyCase.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            status: CaseStatus.AMBULANCE_EN_ROUTE,
+            assignments: {
+              some: {
+                ambulanceId: 'amb-123',
+              },
+            },
+          },
+        }),
+      );
+    });
+
+    it('returns empty result immediately for PARAMEDIC without assigned ambulance', async () => {
+      const user = {
+        userId: 'u-unassigned-crew',
+        supabaseId: 'sub-uc',
+        role: UserRole.PARAMEDIC,
+        hospitalId: null,
+        ambulanceId: null,
+      };
+
+      const result = await service.findAll({ page: 1, limit: 10 }, user);
+
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      });
+      expect(prisma.emergencyCase.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes emergency listing to destination or receiving facility for HOSPITAL_ADMIN', async () => {
+      prisma.emergencyCase.findMany.mockResolvedValue([]);
+      prisma.emergencyCase.count.mockResolvedValue(0);
+
+      const user = {
+        userId: 'u-hosp-admin',
+        supabaseId: 'sub-ha',
+        role: UserRole.HOSPITAL_ADMIN,
+        hospitalId: 'hosp-456',
+        ambulanceId: null,
+      };
+
+      await service.findAll({}, user);
+
+      expect(prisma.emergencyCase.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            OR: [
+              { destinationHospitalId: 'hosp-456' },
+              { handovers: { some: { hospitalId: 'hosp-456' } } },
+            ],
+          },
+        }),
+      );
+    });
+
+    it('returns empty result immediately for DOCTOR without assigned hospital', async () => {
+      const user = {
+        userId: 'u-doctor-unassigned',
+        supabaseId: 'sub-doc',
+        role: UserRole.DOCTOR,
+        hospitalId: null,
+        ambulanceId: null,
+      };
+
+      const result = await service.findAll({}, user);
+
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+      });
+      expect(prisma.emergencyCase.findMany).not.toHaveBeenCalled();
+    });
+
+    it('maintains global visibility for SYSTEM_ADMIN and DISPATCHER without unit filters', async () => {
+      prisma.emergencyCase.findMany.mockResolvedValue([]);
+      prisma.emergencyCase.count.mockResolvedValue(0);
+
+      const adminUser = {
+        userId: 'u-sys-admin',
+        supabaseId: 'sub-admin',
+        role: UserRole.SYSTEM_ADMIN,
+        hospitalId: null,
+        ambulanceId: null,
+      };
+
+      await service.findAll({ priority: CasePriority.HIGH }, adminUser);
+
+      expect(prisma.emergencyCase.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            priority: CasePriority.HIGH,
+          },
+        }),
+      );
+    });
   });
 
   describe('findOne', () => {

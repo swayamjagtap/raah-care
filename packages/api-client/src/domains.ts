@@ -148,10 +148,40 @@ export const ambulancesApi = {
 
   getById: (id: string) =>
     apiClient<import('@raah/shared-types').Ambulance>(`/ambulances/${id}`),
+
+  create: (payload: import('@raah/shared-types').CreateAmbulancePayload) =>
+    apiClient<import('@raah/shared-types').Ambulance>('/ambulances', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateStatus: (id: string, status: string) =>
+    apiClient<import('@raah/shared-types').Ambulance>(`/ambulances/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+};
+
+export const usersApi = {
+  create: (payload: import('@raah/shared-types').CreateUserPayload) =>
+    apiClient<any>('/auth/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  linkIdentity: (userId: string, supabaseId: string) =>
+    apiClient<any>('/auth/users/link', {
+      method: 'POST',
+      body: JSON.stringify({ userId, supabaseId }),
+    }),
 };
 
 export type {
   CreateHospitalPayload,
+  CreateAmbulancePayload,
+  CreateUserPayload,
+  HandoverRecord,
+  HandoverVitals,
   HospitalResource,
   ResourceType,
   ResourceStatus,

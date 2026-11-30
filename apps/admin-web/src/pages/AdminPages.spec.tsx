@@ -36,6 +36,14 @@ vi.mock('@raah/api-client', () => ({
 describe('Admin Web Modular Pages', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+    });
+    vi.mocked(ambulancesApi.getAll).mockResolvedValue({
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+    });
   });
 
   describe('AdminEmergenciesPage', () => {

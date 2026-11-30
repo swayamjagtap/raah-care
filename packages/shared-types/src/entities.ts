@@ -103,6 +103,79 @@ export interface CreateHospitalPayload {
   email?: string;
 }
 
+export interface CreateAmbulancePayload {
+  registrationNumber: string;
+  callSign: string;
+  type?: AmbulanceType;
+  baseHospitalId?: string;
+  currentLatitude?: number;
+  currentLongitude?: number;
+  isAvailable?: boolean;
+}
+
+export interface CreateUserPayload {
+  name: string;
+  email?: string;
+  phone?: string;
+  role?: string;
+  hospitalId?: string;
+  ambulanceId?: string;
+  supabaseId?: string;
+}
+
+export interface HandoverVitals {
+  heartRate?: number;
+  bloodPressureSystolic?: number;
+  bloodPressureDiastolic?: number;
+  respiratoryRate?: number;
+  oxygenSaturation?: number;
+  temperature?: number;
+  glasgowComaScale?: number;
+  bloodGlucose?: number;
+  painScore?: number;
+}
+
+export interface HandoverRecord {
+  id: string;
+  caseId: string;
+  status: string;
+  clinicalSummary?: string | null;
+  patientCondition?: string | null;
+  vitals?: HandoverVitals | null;
+  notes?: string | null;
+  paramedicId?: string | null;
+  doctorId?: string | null;
+  receivingHospitalId?: string | null;
+  initiatedAt?: string;
+  completedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  case?: {
+    id: string;
+    caseNumber: string;
+    status: string;
+    priority: string;
+    incidentAddress?: string | null;
+    patient?: {
+      id: string;
+      fullName: string;
+      bloodGroup?: string | null;
+      allergies?: string | null;
+      emergencyContact?: string | null;
+    } | null;
+  };
+  paramedic?: {
+    id: string;
+    name: string;
+    role: string;
+  } | null;
+  doctor?: {
+    id: string;
+    name: string;
+    role: string;
+  } | null;
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   meta: {

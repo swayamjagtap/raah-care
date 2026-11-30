@@ -58,7 +58,7 @@ export const HospitalLayout: React.FC = () => {
                 <NavLink to="/handover" className={navLinkClass}>
                   Handover
                 </NavLink>
-                <NavLink to="/cura-card-scan" className={curaScannerClass}>
+                <NavLink to="/scanner" className={curaScannerClass}>
                   Cura Card Scanner
                 </NavLink>
                 <NavLink to="/staff" className={navLinkClass}>
@@ -97,6 +97,32 @@ export const HospitalLayout: React.FC = () => {
             )}
           </div>
         </div>
+
+        {profile && (
+          <div className="md:hidden border-t border-slate-200 bg-slate-50/90 px-4 py-2 overflow-x-auto flex items-center gap-3 text-xs font-medium whitespace-nowrap">
+            <NavLink to="/dashboard" className={navLinkClass}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/emergencies" className={navLinkClass}>
+              Incoming Cases
+            </NavLink>
+            <NavLink to="/beds" className={navLinkClass}>
+              Beds
+            </NavLink>
+            <NavLink to="/resources" className={navLinkClass}>
+              Resources
+            </NavLink>
+            <NavLink to="/handover" className={navLinkClass}>
+              Handover
+            </NavLink>
+            <NavLink to="/scanner" className={curaScannerClass}>
+              Cura Card Scanner
+            </NavLink>
+            <NavLink to="/staff" className={navLinkClass}>
+              Staff
+            </NavLink>
+          </div>
+        )}
       </header>
 
       <main className="flex-1 mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-6">

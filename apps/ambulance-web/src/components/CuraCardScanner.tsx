@@ -158,14 +158,17 @@ export const CuraCardScanner: React.FC<CuraCardScannerProps> = ({
         video: { facingMode: 'environment' },
       });
       streamRef.current = stream;
+      setIsCameraActive(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
           videoRef.current?.play().catch(() => {});
-          animFrameRef.current = requestAnimationFrame(scanFrame);
         };
+        videoRef.current.play().catch(() => {});
       }
-      setIsCameraActive(true);
+      if (!animFrameRef.current) {
+        animFrameRef.current = requestAnimationFrame(scanFrame);
+      }
     } catch (err: unknown) {
       const error = err as { message?: string; name?: string };
       if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
@@ -180,6 +183,18 @@ export const CuraCardScanner: React.FC<CuraCardScannerProps> = ({
       setIsCameraActive(false);
     }
   };
+
+  useEffect(() => {
+    if (isCameraActive && videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+      }
+      videoRef.current.play().catch(() => {});
+      if (!animFrameRef.current) {
+        animFrameRef.current = requestAnimationFrame(scanFrame);
+      }
+    }
+  }, [isCameraActive, scanFrame]);
 
   const handleReset = () => {
     setResolvedRecord(null);
@@ -322,22 +337,21 @@ export const CuraCardScanner: React.FC<CuraCardScannerProps> = ({
 
             {/* Video Viewport */}
             <div className="w-full h-56 rounded-2xl bg-slate-900 relative overflow-hidden flex items-center justify-center text-white">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`w-full h-full object-cover ${isCameraActive ? 'block' : 'hidden'}`}
+              />
+              <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+
               {isCameraActive ? (
-                <>
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                  />
-                  <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
-                  <div className="absolute inset-0 border-2 border-dashed border-sky-400/70 m-8 rounded-xl pointer-events-none animate-pulse flex items-center justify-center">
-                    <span className="text-[10px] uppercase font-mono tracking-widest bg-slate-900/80 px-2 py-0.5 rounded text-sky-200">
-                      Align QR Inside Target
-                    </span>
-                  </div>
-                </>
+                <div className="absolute inset-0 border-2 border-dashed border-sky-400/70 m-8 rounded-xl pointer-events-none animate-pulse flex items-center justify-center">
+                  <span className="text-[10px] uppercase font-mono tracking-widest bg-slate-900/80 px-2 py-0.5 rounded text-sky-200">
+                    Align QR Inside Target
+                  </span>
+                </div>
               ) : (
                 <div className="text-center p-4 space-y-2">
                   <Camera className="w-10 h-10 text-slate-500 mx-auto" />

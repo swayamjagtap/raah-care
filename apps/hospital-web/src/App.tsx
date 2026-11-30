@@ -64,7 +64,15 @@ export const App: React.FC = () => {
             <Route
               path="/cura-card-scan"
               element={
-                <ProtectedRoute allowedRoles={[UserRole.DOCTOR]}>
+                <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
+                  <HospitalScannerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/scanner"
+              element={
+                <ProtectedRoute allowedRoles={[UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN]}>
                   <HospitalScannerPage />
                 </ProtectedRoute>
               }

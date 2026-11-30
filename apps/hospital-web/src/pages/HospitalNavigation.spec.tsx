@@ -7,6 +7,7 @@ import { HospitalResourcesPage } from './HospitalResourcesPage';
 import { HospitalStaffPage } from './HospitalStaffPage';
 import { HospitalEmergenciesPage } from './HospitalEmergenciesPage';
 import { HospitalHandoverPage } from './HospitalHandoverPage';
+import { HospitalScannerPage } from './HospitalScannerPage';
 import { useAuth } from '@raah/auth';
 import { UserRole } from '@raah/shared-types';
 
@@ -118,5 +119,19 @@ describe('Hospital Portal Navigation & Routes', () => {
     );
 
     expect(screen.getByText(/Digital Clinical Handover Queue/i)).toBeInTheDocument();
+  });
+
+  it('renders HospitalScannerPage when navigating to /scanner as HOSPITAL_ADMIN', async () => {
+    render(
+      <MemoryRouter initialEntries={['/scanner']}>
+        <Routes>
+          <Route element={<HospitalLayout />}>
+            <Route path="/scanner" element={<HospitalScannerPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Cura Card Verification Scanner/i)).toBeInTheDocument();
   });
 });

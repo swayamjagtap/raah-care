@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { AmbulanceLayout } from '../layouts/AmbulanceLayout';
@@ -7,6 +7,7 @@ import { AmbulanceNavigationPage } from './AmbulanceNavigationPage';
 import { AmbulanceHandoverPage } from './AmbulanceHandoverPage';
 import { AmbulanceHistoryPage } from './AmbulanceHistoryPage';
 import { AmbulanceVehiclePage } from './AmbulanceVehiclePage';
+import { AmbulanceScannerPage } from './AmbulanceScannerPage';
 import { useAuth } from '@raah/auth';
 import { UserRole } from '@raah/shared-types';
 
@@ -126,5 +127,19 @@ describe('Ambulance Portal Navigation & Routes', () => {
 
     expect(screen.getByText(/Vehicle Status & Readiness/i)).toBeInTheDocument();
     expect(await screen.findByText(/RAAH-SMOKE-01/i)).toBeInTheDocument();
+  });
+
+  it('renders AmbulanceScannerPage when navigating to /scanner', async () => {
+    render(
+      <MemoryRouter initialEntries={['/scanner']}>
+        <Routes>
+          <Route element={<AmbulanceLayout />}>
+            <Route path="/scanner" element={<AmbulanceScannerPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Cura Card Verification Scanner/i)).toBeInTheDocument();
   });
 });

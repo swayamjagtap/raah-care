@@ -72,6 +72,16 @@ export const App: React.FC = () => {
               }
             />
             <Route
+              path="/scanner"
+              element={
+                <ProtectedRoute
+                  allowedRoles={[UserRole.PARAMEDIC, UserRole.AMBULANCE_DRIVER]}
+                >
+                  <AmbulanceScannerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/history"
               element={
                 <ProtectedRoute

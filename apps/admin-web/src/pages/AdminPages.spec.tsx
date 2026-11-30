@@ -6,7 +6,7 @@ import { AdminAmbulancesPage } from './AdminAmbulancesPage';
 import { AdminHospitalsPage } from './AdminHospitalsPage';
 import { AdminUsersPage } from './AdminUsersPage';
 import { AdminControlCentrePage } from './AdminControlCentrePage';
-import { emergenciesApi, ambulancesApi, hospitalsApi } from '@raah/api-client';
+import { emergenciesApi, ambulancesApi, hospitalsApi, usersApi } from '@raah/api-client';
 
 vi.mock('@raah/auth', () => ({
   useAuth: () => ({
@@ -30,6 +30,10 @@ vi.mock('@raah/api-client', () => ({
     create: vi.fn(),
     getResources: vi.fn(),
     createResource: vi.fn(),
+  },
+  usersApi: {
+    create: vi.fn(),
+    linkIdentity: vi.fn(),
   },
 }));
 
@@ -505,6 +509,83 @@ describe('Admin Web Modular Pages', () => {
       expect(screen.getByText('Dispatcher')).toBeInTheDocument();
       expect(screen.getByText('Ambulance Driver')).toBeInTheDocument();
       expect(screen.getByText('Paramedic')).toBeInTheDocument();
+      expect(screen.getByText('Demonstration Staff Records & Identity Mapping')).toBeInTheDocument();
+      expect(screen.getByText('Dr. Ayesha Sen')).toBeInTheDocument();
+      expect(screen.getByText('Paramedic Vikram Rao')).toBeInTheDocument();
+    });
+
+    it('opens link modal, fills Dr. Ayesha Sen preset, and links identity successfully', async () => {
+      vi.mocked(usersApi.linkIdentity).mockResolvedValue({
+        id: '08ceed0a-1526-4dbf-b483-25b08c006542',
+        supabaseId: '3d3f247f-3065-4733-b66c-341328fcfce7',
+        role: 'HOSPITAL_ADMIN',
+      });
+
+      render(
+        <MemoryRouter>
+          <AdminUsersPage />
+        </MemoryRouter>,
+      );
+
+      // Click "Link Staff Identity" in header
+      const linkBtn = screen.getByRole('button', { name: /Link Staff Identity/i });
+      fireEvent.click(linkBtn);
+
+      // Verify modal is open
+      expect(screen.getByText('Link Staff Supabase Identity')).toBeInTheDocument();
+
+      // Click Dr. Ayesha Sen preset
+      const presetBtn = screen.getByRole('button', { name: /Dr\. Ayesha Sen/i });
+      fireEvent.click(presetBtn);
+
+      // Verify inputs populated
+      const userIdInput = screen.getByPlaceholderText(/e\.g\. 08ceed0a-1526-4dbf-b483-25b08c006542/i);
+      expect(userIdInput).toHaveValue('08ceed0a-1526-4dbf-b483-25b08c006542');
+
+      const supabaseInput = screen.getByPlaceholderText(/e\.g\. 3d3f247f-3065-4733-b66c-341328fcfce7/i);
+      expect(supabaseInput).toHaveValue('3d3f247f-3065-4733-b66c-341328fcfce7');
+
+      // Submit link form
+      const submitBtn = screen.getByRole('button', { name: /Confirm & Link Identity/i });
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(usersApi.linkIdentity).toHaveBeenCalledWith(
+          '08ceed0a-1526-4dbf-b483-25b08c006542',
+          '3d3f247f-3065-4733-b66c-341328fcfce7',
+        );
+      });
+
+      // Verify success message
+      await waitFor(() => {
+        expect(screen.getByText(/Identity linked successfully/i)).toBeInTheDocument();
+      });
+    });
+
+    it('validates UUID format before linking', async () => {
+      render(
+        <MemoryRouter>
+          <AdminUsersPage />
+        </MemoryRouter>,
+      );
+
+      const linkBtn = screen.getByRole('button', { name: /Link Staff Identity/i });
+      fireEvent.click(linkBtn);
+
+      // Enter invalid UUID
+      const userIdInput = screen.getByPlaceholderText(/e\.g\. 08ceed0a-1526-4dbf-b483-25b08c006542/i);
+      fireEvent.change(userIdInput, { target: { value: 'invalid-id' } });
+
+      const supabaseInput = screen.getByPlaceholderText(/e\.g\. 3d3f247f-3065-4733-b66c-341328fcfce7/i);
+      fireEvent.change(supabaseInput, { target: { value: '3d3f247f-3065-4733-b66c-341328fcfce7' } });
+
+      const submitBtn = screen.getByRole('button', { name: /Confirm & Link Identity/i });
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Invalid PostgreSQL User ID: Must be a valid UUID/i)).toBeInTheDocument();
+        expect(usersApi.linkIdentity).not.toHaveBeenCalled();
+      });
     });
   });
 

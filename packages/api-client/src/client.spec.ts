@@ -131,4 +131,64 @@ describe('apiClient', () => {
       error: 'Forbidden',
     });
   });
+
+  describe('hospitalsApi.create', () => {
+    it('executes POST /hospitals with authenticated headers and payload', async () => {
+      const { hospitalsApi } = await import('./domains');
+
+      vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+        data: {
+          session: {
+            access_token: 'admin-valid-jwt',
+          } as any,
+        },
+        error: null,
+      });
+
+      const mockCreated = {
+        id: 'hosp-123',
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        emergencyCapability: 'Demonstration ER',
+        status: 'OPERATIONAL',
+        createdAt: '2026-11-30T00:00:00Z',
+        updatedAt: '2026-11-30T00:00:00Z',
+      };
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => mockCreated,
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const payload = {
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        emergencyCapability: 'Demonstration ER',
+        status: 'OPERATIONAL' as const,
+      };
+
+      const result = await hospitalsApi.create(payload);
+
+      expect(result).toEqual(mockCreated);
+      expect(mockFetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/v1/hospitals',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+      );
+
+      const callHeaders: Headers = mockFetch.mock.calls[0][1].headers;
+      expect(callHeaders.get('Authorization')).toBe('Bearer admin-valid-jwt');
+      expect(callHeaders.get('Content-Type')).toBe('application/json');
+    });
+  });
 });

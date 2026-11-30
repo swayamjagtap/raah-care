@@ -150,6 +150,8 @@ export const ambulancesApi = {
     apiClient<import('@raah/shared-types').Ambulance>(`/ambulances/${id}`),
 };
 
+export type { CreateHospitalPayload } from '@raah/shared-types';
+
 export const hospitalsApi = {
   getAll: (params?: Record<string, string>) => {
     const query = params ? `?${new URLSearchParams(params).toString()}` : '';
@@ -158,5 +160,11 @@ export const hospitalsApi = {
 
   getById: (id: string) =>
     apiClient<import('@raah/shared-types').Hospital>(`/hospitals/${id}`),
+
+  create: (payload: import('@raah/shared-types').CreateHospitalPayload) =>
+    apiClient<import('@raah/shared-types').Hospital>('/hospitals', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 

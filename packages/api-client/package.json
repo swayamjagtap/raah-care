@@ -8,6 +8,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@raah/shared-types": "workspace:*",
     "@supabase/supabase-js": "^2.119.2"

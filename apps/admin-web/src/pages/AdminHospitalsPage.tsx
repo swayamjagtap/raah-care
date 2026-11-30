@@ -6,14 +6,52 @@ import {
   MapPin,
   Phone,
   Shield,
+  Plus,
+  X,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
-import type { Hospital } from '@raah/shared-types';
+import { useAuth } from '@raah/auth';
+import type { Hospital, HospitalStatus } from '@raah/shared-types';
+import { UserRole } from '@raah/shared-types';
 import { hospitalsApi } from '@raah/api-client';
 
+const INITIAL_FORM: {
+  name: string;
+  code: string;
+  address: string;
+  latitude: string;
+  longitude: string;
+  emergencyCapability: string;
+  status: HospitalStatus;
+  phone: string;
+  email: string;
+} = {
+  name: '',
+  code: '',
+  address: '',
+  latitude: '',
+  longitude: '',
+  emergencyCapability: '',
+  status: 'OPERATIONAL',
+  phone: '',
+  email: '',
+};
+
 export const AdminHospitalsPage: React.FC = () => {
+  const { profile } = useAuth();
+  const isSystemAdmin = profile ? profile.role === UserRole.SYSTEM_ADMIN : true;
+
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
+
+  // Modal and submission state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [form, setForm] = useState(INITIAL_FORM);
 
   const fetchHospitals = useCallback(async () => {
     setIsLoading(true);
@@ -33,6 +71,67 @@ export const AdminHospitalsPage: React.FC = () => {
   useEffect(() => {
     fetchHospitals();
   }, [fetchHospitals]);
+
+  const handleFillTestFacility = () => {
+    setForm({
+      name: 'RAAH Demonstration Hospital',
+      code: 'MH-MUM-TEST-001',
+      address: 'Mumbai, Maharashtra, India — Demonstration Facility',
+      latitude: '19.0760',
+      longitude: '72.8777',
+      emergencyCapability: 'Demonstration ER, ICU, emergency intake',
+      status: 'OPERATIONAL',
+      phone: '+91-22-2675-0000',
+      email: 'er@raah-hospital.internal',
+    });
+    setSubmitError(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+
+    const lat = parseFloat(form.latitude);
+    const lng = parseFloat(form.longitude);
+
+    if (isNaN(lat) || lat < -90 || lat > 90) {
+      setSubmitError('Latitude must be a valid number between -90 and 90');
+      return;
+    }
+    if (isNaN(lng) || lng < -180 || lng > 180) {
+      setSubmitError('Longitude must be a valid number between -180 and 180');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const created = await hospitalsApi.create({
+        name: form.name.trim(),
+        code: form.code.trim(),
+        address: form.address.trim(),
+        latitude: lat,
+        longitude: lng,
+        emergencyCapability: form.emergencyCapability.trim() || undefined,
+        status: form.status,
+        phone: form.phone.trim() || undefined,
+        email: form.email.trim() || undefined,
+      });
+
+      setIsModalOpen(false);
+      setForm(INITIAL_FORM);
+      setSuccessMsg(`Successfully registered hospital: ${created.name} (${created.code})`);
+      await fetchHospitals();
+    } catch (err: unknown) {
+      const error = err as { message?: string; details?: string | string[] };
+      let msg = error.message || 'Failed to register hospital.';
+      if (error.details && Array.isArray(error.details)) {
+        msg = error.details.join(', ');
+      }
+      setSubmitError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -56,9 +155,39 @@ export const AdminHospitalsPage: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
+          {isSystemAdmin && (
+            <button
+              onClick={() => {
+                setSubmitError(null);
+                setIsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-2xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register Hospital</span>
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Success Notification */}
+      {successMsg && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800 flex items-start justify-between gap-2 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <p className="font-semibold">{successMsg}</p>
+          </div>
+          <button
+            onClick={() => setSuccessMsg(null)}
+            className="text-emerald-700 hover:text-emerald-900"
+            aria-label="Dismiss success message"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Error Banner */}
       {errorMsg && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-800 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -92,6 +221,21 @@ export const AdminHospitalsPage: React.FC = () => {
               There are currently zero hospital facilities connected to this deployment environment.
               Emergency trauma destinations, clinical resource quotas, and handover nodes will appear here once registered.
             </p>
+
+            {isSystemAdmin && (
+              <div className="mt-6">
+                <button
+                  onClick={() => {
+                    setSubmitError(null);
+                    setIsModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Register Hospital</span>
+                </button>
+              </div>
+            )}
 
             <div className="mt-8 max-w-xl mx-auto rounded-xl bg-slate-50 border border-slate-200 p-5 text-left text-xs space-y-3">
               <div className="font-bold text-slate-800 flex items-center gap-2">
@@ -172,6 +316,196 @@ export const AdminHospitalsPage: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Register Hospital Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Building className="w-4 h-4 text-emerald-600" />
+                  <span>Register Healthcare Facility</span>
+                </h2>
+                <p className="text-2xs text-slate-500 mt-0.5">
+                  Provision a new emergency hospital entity into the care network.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                disabled={isSubmitting}
+                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              {/* Quick Fill Action */}
+              <div className="flex items-center justify-between bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 text-xs">
+                <div>
+                  <span className="font-semibold text-emerald-900">Research & Demonstration Fast-Fill</span>
+                  <p className="text-2xs text-emerald-700 mt-0.5">Pre-populate with our verified test hospital parameters.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleFillTestFacility}
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-2xs font-bold text-emerald-800 bg-white border border-emerald-300 hover:bg-emerald-50 transition-colors shadow-2xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Fill Test Facility</span>
+                </button>
+              </div>
+
+              {submitError && (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Hospital Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. City General Hospital"
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      disabled={isSubmitting}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Facility Code <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. MH-MUM-HOSP-001"
+                      value={form.code}
+                      onChange={(e) => setForm({ ...form, code: e.target.value })}
+                      disabled={isSubmitting}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Street Address <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full facility address"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    disabled={isSubmitting}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Latitude (-90 to 90) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      placeholder="e.g. 19.0760"
+                      value={form.latitude}
+                      onChange={(e) => setForm({ ...form, latitude: e.target.value })}
+                      disabled={isSubmitting}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Longitude (-180 to 180) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      placeholder="e.g. 72.8777"
+                      value={form.longitude}
+                      onChange={(e) => setForm({ ...form, longitude: e.target.value })}
+                      disabled={isSubmitting}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Emergency Capabilities
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Level 1 Trauma, ICU, 24/7 ER, Cardiac Center"
+                    value={form.emergencyCapability}
+                    onChange={(e) => setForm({ ...form, emergencyCapability: e.target.value })}
+                    disabled={isSubmitting}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Operational Status
+                  </label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value as HospitalStatus })}
+                    disabled={isSubmitting}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  >
+                    <option value="OPERATIONAL">OPERATIONAL</option>
+                    <option value="BUSY">BUSY</option>
+                    <option value="DIVERTING">DIVERTING</option>
+                    <option value="CLOSED">CLOSED</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  disabled={isSubmitting}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-xs"
+                >
+                  {isSubmitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Registering...' : 'Register Facility'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

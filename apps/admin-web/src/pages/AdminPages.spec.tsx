@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AdminEmergenciesPage } from './AdminEmergenciesPage';
 import { AdminAmbulancesPage } from './AdminAmbulancesPage';
@@ -7,6 +7,16 @@ import { AdminHospitalsPage } from './AdminHospitalsPage';
 import { AdminUsersPage } from './AdminUsersPage';
 import { AdminControlCentrePage } from './AdminControlCentrePage';
 import { emergenciesApi, ambulancesApi, hospitalsApi } from '@raah/api-client';
+
+vi.mock('@raah/auth', () => ({
+  useAuth: () => ({
+    profile: {
+      id: 'admin-1',
+      role: 'SYSTEM_ADMIN',
+      name: 'System Administrator',
+    },
+  }),
+}));
 
 vi.mock('@raah/api-client', () => ({
   emergenciesApi: {
@@ -17,12 +27,13 @@ vi.mock('@raah/api-client', () => ({
   },
   hospitalsApi: {
     getAll: vi.fn(),
+    create: vi.fn(),
   },
 }));
 
 describe('Admin Web Modular Pages', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   describe('AdminEmergenciesPage', () => {
@@ -142,7 +153,7 @@ describe('Admin Web Modular Pages', () => {
   });
 
   describe('AdminHospitalsPage', () => {
-    it('renders informative empty state when 0 hospitals exist', async () => {
+    it('renders informative empty state and Register Hospital button when 0 hospitals exist', async () => {
       vi.mocked(hospitalsApi.getAll).mockResolvedValue({
         data: [],
         meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
@@ -158,6 +169,139 @@ describe('Admin Web Modular Pages', () => {
       await waitFor(() => {
         expect(screen.getByText('No Hospitals Registered in Network')).toBeInTheDocument();
         expect(screen.getByText(/Hospital Integration Architecture Reference/i)).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /Register Hospital/i })).toHaveLength(2);
+      });
+    });
+
+    it('opens registration modal, pre-populates with Fill Test Facility, and creates hospital', async () => {
+      vi.mocked(hospitalsApi.getAll)
+        .mockResolvedValueOnce({
+          data: [],
+          meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+        })
+        .mockResolvedValueOnce({
+          data: [
+            {
+              id: 'hosp-test-1',
+              name: 'RAAH Demonstration Hospital',
+              code: 'MH-MUM-TEST-001',
+              address: 'Mumbai, Maharashtra, India — Demonstration Facility',
+              latitude: 19.076,
+              longitude: 72.8777,
+              emergencyCapability: 'Demonstration ER, ICU, emergency intake',
+              status: 'OPERATIONAL',
+              phone: '+91-22-2675-0000',
+              email: 'er@raah-hospital.internal',
+              createdAt: '2026-11-30T00:00:00Z',
+              updatedAt: '2026-11-30T00:00:00Z',
+            },
+          ] as any,
+          meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+        });
+
+      vi.mocked(hospitalsApi.create).mockResolvedValue({
+        id: 'hosp-test-1',
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai, Maharashtra, India — Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        emergencyCapability: 'Demonstration ER, ICU, emergency intake',
+        status: 'OPERATIONAL',
+        phone: '+91-22-2675-0000',
+        email: 'er@raah-hospital.internal',
+        createdAt: '2026-11-30T00:00:00Z',
+        updatedAt: '2026-11-30T00:00:00Z',
+      });
+
+      render(
+        <MemoryRouter>
+          <AdminHospitalsPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('No Hospitals Registered in Network')).toBeInTheDocument();
+      });
+
+      // Click "Register Hospital" in the header
+      const registerButtons = screen.getAllByRole('button', { name: /Register Hospital/i });
+      fireEvent.click(registerButtons[0]);
+
+      // Verify modal is open
+      expect(screen.getByText('Register Healthcare Facility')).toBeInTheDocument();
+
+      // Click "Fill Test Facility"
+      const fillTestBtn = screen.getByRole('button', { name: /Fill Test Facility/i });
+      fireEvent.click(fillTestBtn);
+
+      // Verify form fields populated
+      const nameInput = screen.getByPlaceholderText(/e\.g\. City General Hospital/i);
+      expect(nameInput).toHaveValue('RAAH Demonstration Hospital');
+
+      const codeInput = screen.getByPlaceholderText(/e\.g\. MH-MUM-HOSP-001/i);
+      expect(codeInput).toHaveValue('MH-MUM-TEST-001');
+
+      // Submit the form
+      const submitBtn = screen.getByRole('button', { name: /^Register Facility$/i });
+      fireEvent.click(submitBtn);
+
+      // Verify API client was called with exact payload
+      await waitFor(() => {
+        expect(hospitalsApi.create).toHaveBeenCalledWith({
+          name: 'RAAH Demonstration Hospital',
+          code: 'MH-MUM-TEST-001',
+          address: 'Mumbai, Maharashtra, India — Demonstration Facility',
+          latitude: 19.076,
+          longitude: 72.8777,
+          emergencyCapability: 'Demonstration ER, ICU, emergency intake',
+          status: 'OPERATIONAL',
+          phone: '+91-22-2675-0000',
+          email: 'er@raah-hospital.internal',
+        });
+      });
+
+      // Verify success notification and updated hospital card
+      await waitFor(() => {
+        expect(
+          screen.getByText(/Successfully registered hospital: RAAH Demonstration Hospital \(MH-MUM-TEST-001\)/i),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Code: MH-MUM-TEST-001')).toBeInTheDocument();
+      });
+    });
+
+    it('renders error message when hospital registration fails', async () => {
+      vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+      });
+
+      vi.mocked(hospitalsApi.create).mockRejectedValue(
+        new Error("Hospital with code 'MH-MUM-TEST-001' already exists"),
+      );
+
+      render(
+        <MemoryRouter>
+          <AdminHospitalsPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('No Hospitals Registered in Network')).toBeInTheDocument();
+      });
+
+      const registerButtons = screen.getAllByRole('button', { name: /Register Hospital/i });
+      fireEvent.click(registerButtons[0]);
+
+      // Fill test facility and submit
+      fireEvent.click(screen.getByRole('button', { name: /Fill Test Facility/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Register Facility$/i }));
+
+      // Verify error displayed in modal
+      await waitFor(() => {
+        expect(
+          screen.getByText("Hospital with code 'MH-MUM-TEST-001' already exists"),
+        ).toBeInTheDocument();
       });
     });
   });

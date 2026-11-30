@@ -57,6 +57,18 @@ export interface Hospital {
   updatedAt: string;
 }
 
+export interface CreateHospitalPayload {
+  name: string;
+  code: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  emergencyCapability?: string;
+  status?: HospitalStatus;
+  phone?: string;
+  email?: string;
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   meta: {

@@ -2,10 +2,10 @@ import { supabase } from './supabase';
 import type { ApiErrorResponse } from '@raah/shared-types';
 
 function getNormalizedBaseUrl(): string {
-  let base = (
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-    'http://localhost:3000/api/v1'
-  ).trim().replace(/\/+$/, '');
+  const envUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : undefined;
+  let base = (envUrl && envUrl !== 'undefined' ? envUrl : 'http://localhost:3000/api/v1')
+    .trim()
+    .replace(/\/+$/, '');
 
   // Guard against missing /api/v1 mount path in deployment configurations
   if (!/\/api\/v[0-9]+$/i.test(base)) {

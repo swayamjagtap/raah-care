@@ -25,6 +25,7 @@ describe('AmbulancesService', () => {
       update: ReturnType<typeof vi.fn>;
     };
     hospital: { findUnique: ReturnType<typeof vi.fn> };
+    assignment: { findFirst: ReturnType<typeof vi.fn> };
     $transaction: ReturnType<typeof vi.fn>;
   };
 
@@ -54,6 +55,7 @@ describe('AmbulancesService', () => {
         update: vi.fn(),
       },
       hospital: { findUnique: vi.fn() },
+      assignment: { findFirst: vi.fn().mockResolvedValue(null) },
       $transaction: vi.fn(async (cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
 
@@ -215,13 +217,14 @@ describe('AmbulancesService', () => {
       );
     });
 
-    it('sets isAvailable=true when transitioning to AVAILABLE', async () => {
+    it('sets isAvailable=true when transitioning to AVAILABLE without active assignment', async () => {
       const assignedAmbulance = {
         ...mockAmbulance,
         status: AmbulanceStatus.TRANSPORTING,
         isAvailable: false,
       };
       prisma.ambulance.findUnique.mockResolvedValue(assignedAmbulance);
+      prisma.assignment.findFirst.mockResolvedValue(null);
       prisma.ambulance.update.mockResolvedValue({
         ...assignedAmbulance,
         status: AmbulanceStatus.AVAILABLE,
@@ -233,6 +236,36 @@ describe('AmbulancesService', () => {
       });
 
       expect(result.isAvailable).toBe(true);
+      expect(prisma.assignment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            ambulanceId: 'amb-uuid-1',
+          }),
+        }),
+      );
+    });
+
+    it('rejects transition to AVAILABLE if an active emergency assignment exists', async () => {
+      const transportingAmbulance = {
+        ...mockAmbulance,
+        status: AmbulanceStatus.TRANSPORTING,
+        isAvailable: false,
+      };
+      prisma.ambulance.findUnique.mockResolvedValue(transportingAmbulance);
+      prisma.assignment.findFirst.mockResolvedValue({
+        id: 'asgn-active-1',
+        status: 'PATIENT_ONBOARD',
+        caseId: 'case-2',
+        case: { caseNumber: 'RAAH-2026-000002' },
+      });
+
+      await expect(
+        service.updateStatus('amb-uuid-1', {
+          status: AmbulanceStatus.AVAILABLE,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.ambulance.update).not.toHaveBeenCalled();
     });
 
     it('rejects an invalid status transition', async () => {

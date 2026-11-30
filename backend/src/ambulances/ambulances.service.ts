@@ -54,6 +54,14 @@ const ALLOWED_AMBULANCE_TRANSITIONS: Record<AmbulanceStatus, AmbulanceStatus[]> 
   ],
 };
 
+export const ACTIVE_ASSIGNMENT_STATUSES: AssignmentStatus[] = [
+  AssignmentStatus.ASSIGNED,
+  AssignmentStatus.ACCEPTED,
+  AssignmentStatus.EN_ROUTE,
+  AssignmentStatus.ARRIVED_AT_SCENE,
+  AssignmentStatus.PATIENT_ONBOARD,
+];
+
 @Injectable()
 export class AmbulancesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -267,12 +275,38 @@ export class AmbulancesService {
 
     const isNowAvailable = dto.status === AmbulanceStatus.AVAILABLE;
 
-    return this.prisma.ambulance.update({
-      where: { id },
-      data: {
-        status: dto.status,
-        isAvailable: isNowAvailable,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      if (isNowAvailable) {
+        const activeAssignment = await tx.assignment.findFirst({
+          where: {
+            ambulanceId: id,
+            status: { in: ACTIVE_ASSIGNMENT_STATUSES },
+          },
+          select: {
+            id: true,
+            status: true,
+            caseId: true,
+            case: { select: { caseNumber: true } },
+          },
+        });
+
+        if (activeAssignment) {
+          const caseRef = activeAssignment.case?.caseNumber
+            ? `Case #${activeAssignment.case.caseNumber}`
+            : `Case '${activeAssignment.caseId}'`;
+          throw new BadRequestException(
+            `Cannot mark ambulance as AVAILABLE while it is linked to active assignment '${activeAssignment.id}' (${activeAssignment.status}) on ${caseRef}. Clear or complete the assignment workflow first.`,
+          );
+        }
+      }
+
+      return tx.ambulance.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          isAvailable: isNowAvailable,
+        },
+      });
     });
   }
 }

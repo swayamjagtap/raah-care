@@ -274,12 +274,28 @@ export const AmbulanceDashboardPage: React.FC = () => {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Shift Readiness</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <ShieldCheck className={`w-4 h-4 ${
+              !activeEmergency && vehicle?.status === 'AVAILABLE' && vehicle?.isAvailable
+                ? 'text-emerald-600'
+                : 'text-amber-600'
+            }`} />
           </div>
           <div className="text-xl font-bold text-slate-900">
-            {vehicle?.isAvailable ? 'Available for Dispatch' : 'On Mission / Occupied'}
+            {activeEmergency
+              ? 'On Mission / Occupied'
+              : vehicle?.status === 'OUT_OF_SERVICE'
+                ? 'Out of Service'
+                : vehicle?.status === 'AVAILABLE' && vehicle?.isAvailable
+                  ? 'Available for Dispatch'
+                  : 'On Mission / Occupied'}
           </div>
-          <p className="text-xs text-slate-500 mt-1">GPS Lock Active · Telemetry synchronized</p>
+          <p className="text-xs text-slate-500 mt-1">
+            {activeEmergency
+              ? `Assigned to Case #${activeEmergency.caseNumber || activeEmergency.id.slice(0, 8)}`
+              : vehicle?.status === 'OUT_OF_SERVICE'
+                ? 'Vehicle maintenance or off-duty offline'
+                : 'GPS Lock Active · Telemetry synchronized'}
+          </p>
         </div>
       </div>
 

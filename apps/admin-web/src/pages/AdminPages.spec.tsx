@@ -28,6 +28,8 @@ vi.mock('@raah/api-client', () => ({
   hospitalsApi: {
     getAll: vi.fn(),
     create: vi.fn(),
+    getResources: vi.fn(),
+    createResource: vi.fn(),
   },
 }));
 
@@ -301,6 +303,181 @@ describe('Admin Web Modular Pages', () => {
       await waitFor(() => {
         expect(
           screen.getByText("Hospital with code 'MH-MUM-TEST-001' already exists"),
+        ).toBeInTheDocument();
+      });
+    });
+
+    it('provisions only missing demo resources and displays them on hospital card', async () => {
+      const mockHospital: any = {
+        id: 'hosp-1',
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        status: 'OPERATIONAL',
+        emergencyCapability: 'Demonstration ER',
+        createdAt: '2026-11-30T00:00:00Z',
+        updatedAt: '2026-11-30T00:00:00Z',
+      };
+
+      vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+        data: [mockHospital],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+
+      // Initial state: only EMERGENCY_BEDS exists; ICU and OXYGEN are missing
+      const initialResources: any[] = [
+        {
+          id: 'res-existing-1',
+          hospitalId: 'hosp-1',
+          type: 'EMERGENCY_BEDS',
+          quantity: 10,
+          availableQuantity: 10,
+          status: 'AVAILABLE',
+        },
+      ];
+
+      vi.mocked(hospitalsApi.getResources).mockResolvedValue(initialResources);
+      vi.mocked(hospitalsApi.createResource).mockResolvedValue({
+        id: 'res-new',
+        hospitalId: 'hosp-1',
+        type: 'ICU',
+        quantity: 4,
+        availableQuantity: 4,
+        status: 'AVAILABLE',
+      });
+
+      render(
+        <MemoryRouter>
+          <AdminHospitalsPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('RAAH Demonstration Hospital')).toBeInTheDocument();
+      });
+
+      // Initial resource displayed
+      await waitFor(() => {
+        expect(screen.getByText('ER Beds')).toBeInTheDocument();
+      });
+
+      const provisionBtn = screen.getByRole('button', { name: /Provision Demo Resources/i });
+      expect(provisionBtn).toBeInTheDocument();
+
+      // Click provision demo resources
+      fireEvent.click(provisionBtn);
+
+      await waitFor(() => {
+        // Must NOT attempt to recreate EMERGENCY_BEDS
+        expect(hospitalsApi.createResource).not.toHaveBeenCalledWith(
+          'hosp-1',
+          expect.objectContaining({ type: 'EMERGENCY_BEDS' }),
+        );
+        // Must create missing ICU and OXYGEN
+        expect(hospitalsApi.createResource).toHaveBeenCalledWith('hosp-1', {
+          type: 'ICU',
+          quantity: 4,
+          availableQuantity: 4,
+          status: 'AVAILABLE',
+        });
+        expect(hospitalsApi.createResource).toHaveBeenCalledWith('hosp-1', {
+          type: 'OXYGEN',
+          quantity: 20,
+          availableQuantity: 20,
+          status: 'AVAILABLE',
+        });
+      });
+    });
+
+    it('handles duplicate prevention message when all demo resources already exist', async () => {
+      const mockHospital: any = {
+        id: 'hosp-1',
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        status: 'OPERATIONAL',
+        createdAt: '2026-11-30T00:00:00Z',
+        updatedAt: '2026-11-30T00:00:00Z',
+      };
+
+      vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+        data: [mockHospital],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+
+      const allResources: any[] = [
+        { id: '1', hospitalId: 'hosp-1', type: 'EMERGENCY_BEDS', quantity: 10, availableQuantity: 10, status: 'AVAILABLE' },
+        { id: '2', hospitalId: 'hosp-1', type: 'ICU', quantity: 4, availableQuantity: 4, status: 'AVAILABLE' },
+        { id: '3', hospitalId: 'hosp-1', type: 'OXYGEN', quantity: 20, availableQuantity: 20, status: 'AVAILABLE' },
+      ];
+
+      vi.mocked(hospitalsApi.getResources).mockResolvedValue(allResources);
+
+      render(
+        <MemoryRouter>
+          <AdminHospitalsPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('RAAH Demonstration Hospital')).toBeInTheDocument();
+      });
+
+      const provisionBtn = screen.getByRole('button', { name: /Provision Demo Resources/i });
+      fireEvent.click(provisionBtn);
+
+      await waitFor(() => {
+        // No createResource calls made since all 3 exist
+        expect(hospitalsApi.createResource).not.toHaveBeenCalled();
+        expect(
+          screen.getByText(/All demonstration resources are already provisioned/i),
+        ).toBeInTheDocument();
+      });
+    });
+
+    it('displays backend error message when resource creation fails', async () => {
+      const mockHospital: any = {
+        id: 'hosp-1',
+        name: 'RAAH Demonstration Hospital',
+        code: 'MH-MUM-TEST-001',
+        address: 'Mumbai Demonstration Facility',
+        latitude: 19.076,
+        longitude: 72.8777,
+        status: 'OPERATIONAL',
+        createdAt: '2026-11-30T00:00:00Z',
+        updatedAt: '2026-11-30T00:00:00Z',
+      };
+
+      vi.mocked(hospitalsApi.getAll).mockResolvedValue({
+        data: [mockHospital],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+
+      vi.mocked(hospitalsApi.getResources).mockResolvedValue([]);
+      vi.mocked(hospitalsApi.createResource).mockRejectedValue(
+        new Error('Resource quota exceeded for facility'),
+      );
+
+      render(
+        <MemoryRouter>
+          <AdminHospitalsPage />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('RAAH Demonstration Hospital')).toBeInTheDocument();
+      });
+
+      const provisionBtn = screen.getByRole('button', { name: /Provision Demo Resources/i });
+      fireEvent.click(provisionBtn);
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Resource quota exceeded for facility'),
         ).toBeInTheDocument();
       });
     });

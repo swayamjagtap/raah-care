@@ -190,5 +190,90 @@ describe('apiClient', () => {
       expect(callHeaders.get('Authorization')).toBe('Bearer admin-valid-jwt');
       expect(callHeaders.get('Content-Type')).toBe('application/json');
     });
+
+    it('executes GET /hospitals/:id/resources with authentication', async () => {
+      const { hospitalsApi } = await import('./domains');
+
+      vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+        data: {
+          session: {
+            access_token: 'admin-valid-jwt',
+          } as any,
+        },
+        error: null,
+      });
+
+      const mockResources = [
+        {
+          id: 'res-1',
+          hospitalId: 'hosp-123',
+          type: 'EMERGENCY_BEDS',
+          quantity: 10,
+          availableQuantity: 10,
+          status: 'AVAILABLE',
+        },
+      ];
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => mockResources,
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const result = await hospitalsApi.getResources('hosp-123');
+
+      expect(result).toEqual(mockResources);
+      expect(mockFetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/v1/hospitals/hosp-123/resources',
+        expect.objectContaining({
+          headers: expect.any(Headers),
+        }),
+      );
+    });
+
+    it('executes POST /hospitals/:id/resources with body and authentication', async () => {
+      const { hospitalsApi } = await import('./domains');
+
+      vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+        data: {
+          session: {
+            access_token: 'admin-valid-jwt',
+          } as any,
+        },
+        error: null,
+      });
+
+      const payload = {
+        type: 'ICU' as const,
+        quantity: 4,
+        availableQuantity: 4,
+        status: 'AVAILABLE' as const,
+      };
+
+      const mockCreated = {
+        id: 'res-2',
+        hospitalId: 'hosp-123',
+        ...payload,
+      };
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => mockCreated,
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const result = await hospitalsApi.createResource('hosp-123', payload);
+
+      expect(result).toEqual(mockCreated);
+      expect(mockFetch).toHaveBeenCalledWith(
+        'http://localhost:3000/api/v1/hospitals/hosp-123/resources',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+      );
+    });
   });
 });

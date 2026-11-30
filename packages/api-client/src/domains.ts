@@ -150,7 +150,13 @@ export const ambulancesApi = {
     apiClient<import('@raah/shared-types').Ambulance>(`/ambulances/${id}`),
 };
 
-export type { CreateHospitalPayload } from '@raah/shared-types';
+export type {
+  CreateHospitalPayload,
+  HospitalResource,
+  ResourceType,
+  ResourceStatus,
+  CreateHospitalResourcePayload,
+} from '@raah/shared-types';
 
 export const hospitalsApi = {
   getAll: (params?: Record<string, string>) => {
@@ -163,6 +169,18 @@ export const hospitalsApi = {
 
   create: (payload: import('@raah/shared-types').CreateHospitalPayload) =>
     apiClient<import('@raah/shared-types').Hospital>('/hospitals', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getResources: (hospitalId: string) =>
+    apiClient<import('@raah/shared-types').HospitalResource[]>(`/hospitals/${hospitalId}/resources`),
+
+  createResource: (
+    hospitalId: string,
+    payload: import('@raah/shared-types').CreateHospitalResourcePayload,
+  ) =>
+    apiClient<import('@raah/shared-types').HospitalResource>(`/hospitals/${hospitalId}/resources`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

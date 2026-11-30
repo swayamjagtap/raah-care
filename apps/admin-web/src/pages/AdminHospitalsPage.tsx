@@ -10,9 +10,10 @@ import {
   X,
   CheckCircle2,
   Sparkles,
+  Layers,
 } from 'lucide-react';
 import { useAuth } from '@raah/auth';
-import type { Hospital, HospitalStatus } from '@raah/shared-types';
+import type { Hospital, HospitalStatus, HospitalResource } from '@raah/shared-types';
 import { UserRole } from '@raah/shared-types';
 import { hospitalsApi } from '@raah/api-client';
 
@@ -53,6 +54,11 @@ export const AdminHospitalsPage: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [form, setForm] = useState(INITIAL_FORM);
 
+  // Resource provisioning state
+  const [hospitalResources, setHospitalResources] = useState<Record<string, HospitalResource[]>>({});
+  const [provisioningHospitalId, setProvisioningHospitalId] = useState<string | null>(null);
+  const [resourceActionMsg, setResourceActionMsg] = useState<{ id: string; type: 'success' | 'error'; text: string } | null>(null);
+
   const fetchHospitals = useCallback(async () => {
     setIsLoading(true);
     setErrorMsg(null);
@@ -60,6 +66,18 @@ export const AdminHospitalsPage: React.FC = () => {
       const res = await hospitalsApi.getAll();
       const items = Array.isArray(res) ? res : res?.data || [];
       setHospitals(items);
+
+      // Fetch resources for all hospitals in background
+      items.forEach(async (h) => {
+        try {
+          const rList = await hospitalsApi.getResources(h.id);
+          if (Array.isArray(rList)) {
+            setHospitalResources((prev) => ({ ...prev, [h.id]: rList }));
+          }
+        } catch {
+          // Non-blocking background fetch
+        }
+      });
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMsg(error.message || 'Failed to load hospital network directory.');
@@ -130,6 +148,70 @@ export const AdminHospitalsPage: React.FC = () => {
       setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleProvisionDemoResources = async (hospitalId: string) => {
+    setProvisioningHospitalId(hospitalId);
+    setResourceActionMsg(null);
+
+    const DEMO_RESOURCES: Array<{
+      type: 'EMERGENCY_BEDS' | 'ICU' | 'OXYGEN';
+      quantity: number;
+      availableQuantity: number;
+    }> = [
+      { type: 'EMERGENCY_BEDS', quantity: 10, availableQuantity: 10 },
+      { type: 'ICU', quantity: 4, availableQuantity: 4 },
+      { type: 'OXYGEN', quantity: 20, availableQuantity: 20 },
+    ];
+
+    try {
+      // 1. Fetch current resources
+      const existing = await hospitalsApi.getResources(hospitalId);
+      const existingList = Array.isArray(existing) ? existing : [];
+      const existingTypes = new Set(existingList.map((r) => r.type));
+
+      const missing = DEMO_RESOURCES.filter((r) => !existingTypes.has(r.type));
+
+      const createdNames: string[] = [];
+      const alreadyPresentNames: string[] = DEMO_RESOURCES
+        .filter((r) => existingTypes.has(r.type))
+        .map((r) => r.type);
+
+      // 2. Create only missing resources sequentially
+      for (const res of missing) {
+        await hospitalsApi.createResource(hospitalId, {
+          type: res.type,
+          quantity: res.quantity,
+          availableQuantity: res.availableQuantity,
+          status: 'AVAILABLE',
+        });
+        createdNames.push(res.type);
+      }
+
+      // 3. Refresh hospital resources
+      const updatedList = await hospitalsApi.getResources(hospitalId);
+      setHospitalResources((prev) => ({ ...prev, [hospitalId]: updatedList }));
+
+      let summary = '';
+      if (createdNames.length > 0 && alreadyPresentNames.length > 0) {
+        summary = `Provisioned: ${createdNames.join(', ')}. Already configured: ${alreadyPresentNames.join(', ')}.`;
+      } else if (createdNames.length > 0) {
+        summary = `Successfully provisioned demonstration resources: ${createdNames.join(', ')}.`;
+      } else {
+        summary = `All demonstration resources are already provisioned (${alreadyPresentNames.join(', ')}).`;
+      }
+
+      setResourceActionMsg({ id: hospitalId, type: 'success', text: summary });
+    } catch (err: unknown) {
+      const error = err as { message?: string; details?: string | string[] };
+      let msg = error.message || 'Failed to provision demonstration resources.';
+      if (error.details && Array.isArray(error.details)) {
+        msg = error.details.join(', ');
+      }
+      setResourceActionMsg({ id: hospitalId, type: 'error', text: msg });
+    } finally {
+      setProvisioningHospitalId(null);
     }
   };
 
@@ -314,6 +396,92 @@ export const AdminHospitalsPage: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Resources Section */}
+              <div className="pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-2xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                    <Layers className="w-3 h-3 text-slate-400" />
+                    <span>Facility Capacity</span>
+                  </span>
+                  {hospitalResources[hosp.id] && (
+                    <span className="text-3xs text-slate-400 font-mono">
+                      {hospitalResources[hosp.id].length} Types
+                    </span>
+                  )}
+                </div>
+
+                {hospitalResources[hosp.id] && hospitalResources[hosp.id].length > 0 ? (
+                  <div className="grid grid-cols-3 gap-1.5 pt-1">
+                    {hospitalResources[hosp.id].map((res) => (
+                      <div
+                        key={res.id}
+                        className="rounded-lg bg-slate-50 border border-slate-200 p-2 text-center"
+                      >
+                        <div className="text-2xs font-semibold text-slate-600 truncate" title={res.type}>
+                          {res.type === 'EMERGENCY_BEDS'
+                            ? 'ER Beds'
+                            : res.type === 'ICU'
+                            ? 'ICU'
+                            : res.type === 'OXYGEN'
+                            ? 'Oxygen'
+                            : res.type}
+                        </div>
+                        <div className="text-xs font-bold text-slate-900 mt-0.5">
+                          {res.availableQuantity} / {res.quantity}
+                        </div>
+                        <div className="text-3xs text-emerald-600 font-medium">
+                          {res.status}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-slate-50 border border-slate-100 p-2.5 text-center text-2xs text-slate-400">
+                    No resources provisioned yet
+                  </div>
+                )}
+              </div>
+
+              {/* Action Message */}
+              {resourceActionMsg && resourceActionMsg.id === hosp.id && (
+                <div
+                  className={`rounded-lg p-2.5 text-2xs flex items-start gap-1.5 ${
+                    resourceActionMsg.type === 'success'
+                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border border-rose-200 text-rose-800'
+                  }`}
+                >
+                  {resourceActionMsg.type === 'success' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <span>{resourceActionMsg.text}</span>
+                </div>
+              )}
+
+              {/* Provision Demo Resources Action (SYSTEM_ADMIN) */}
+              {isSystemAdmin && (
+                <div className="pt-2 border-t border-slate-100 flex justify-end">
+                  <button
+                    onClick={() => handleProvisionDemoResources(hosp.id)}
+                    disabled={provisioningHospitalId === hosp.id}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 transition-colors shadow-2xs"
+                  >
+                    {provisioningHospitalId === hosp.id ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    )}
+                    <span>
+                      {provisioningHospitalId === hosp.id
+                        ? 'Provisioning...'
+                        : 'Provision Demo Resources'}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -11,6 +11,45 @@ export type AmbulanceStatus =
 
 export type HospitalStatus = 'OPERATIONAL' | 'BUSY' | 'DIVERTING' | 'CLOSED';
 
+export type ResourceType =
+  | 'ICU'
+  | 'EMERGENCY_BEDS'
+  | 'OXYGEN'
+  | 'VENTILATORS'
+  | 'BLOOD_BANK'
+  | 'CT_SCAN'
+  | 'MRI'
+  | 'CARDIAC_CARE'
+  | 'TRAUMA_CARE'
+  | 'OPERATING_ROOM'
+  | 'OTHER';
+
+export type ResourceStatus =
+  | 'AVAILABLE'
+  | 'LOW_STOCK'
+  | 'UNAVAILABLE'
+  | 'MAINTENANCE';
+
+export interface HospitalResource {
+  id: string;
+  hospitalId: string;
+  type: ResourceType;
+  status: ResourceStatus;
+  quantity: number;
+  availableQuantity: number;
+  notes?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateHospitalResourcePayload {
+  type: ResourceType;
+  status?: ResourceStatus;
+  quantity: number;
+  availableQuantity: number;
+  notes?: string;
+}
+
 export interface Ambulance {
   id: string;
   registrationNumber: string;
@@ -47,12 +86,7 @@ export interface Hospital {
   status: HospitalStatus;
   phone?: string | null;
   email?: string | null;
-  resources?: Array<{
-    id: string;
-    type: string;
-    status: string;
-    quantity: number;
-  }>;
+  resources?: HospitalResource[];
   createdAt: string;
   updatedAt: string;
 }

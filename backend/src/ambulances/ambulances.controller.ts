@@ -51,12 +51,18 @@ export class AmbulancesController {
     return this.ambulancesService.findOne(id, user);
   }
 
-  @Roles(UserRole.DISPATCHER, UserRole.SYSTEM_ADMIN)
+  @Roles(
+    UserRole.DISPATCHER,
+    UserRole.SYSTEM_ADMIN,
+    UserRole.PARAMEDIC,
+    UserRole.AMBULANCE_DRIVER,
+  )
   @Patch(':id/status')
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAmbulanceStatusDto,
+    @CurrentUser() user?: AuthenticatedUser,
   ) {
-    return this.ambulancesService.updateStatus(id, dto);
+    return this.ambulancesService.updateStatus(id, dto, user);
   }
 }

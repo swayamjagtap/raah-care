@@ -28,6 +28,14 @@ describe('CuraCardController', () => {
     ambulanceId: 'amb-1',
   };
 
+  const hospitalAdminCaller = {
+    userId: 'user-hosp-001',
+    supabaseId: 'sub-hosp-001',
+    role: UserRole.HOSPITAL_ADMIN,
+    hospitalId: 'hosp-1',
+    ambulanceId: null,
+  };
+
   beforeEach(() => {
     serviceMock = {
       getMyCard: vi.fn(),
@@ -64,5 +72,12 @@ describe('CuraCardController', () => {
     const res = await controller.resolveToken(paramedicCaller, { token: 'tok' });
     expect(res.fullName).toBe('Ananya Sharma');
     expect(serviceMock.resolveToken).toHaveBeenCalledWith(paramedicCaller, { token: 'tok' });
+  });
+
+  it('delegates resolveToken for HOSPITAL_ADMIN to CuraCardService', async () => {
+    serviceMock.resolveToken.mockResolvedValue({ fullName: 'Dr. Ayesha Patient' });
+    const res = await controller.resolveToken(hospitalAdminCaller, { token: 'tok' });
+    expect(res.fullName).toBe('Dr. Ayesha Patient');
+    expect(serviceMock.resolveToken).toHaveBeenCalledWith(hospitalAdminCaller, { token: 'tok' });
   });
 });

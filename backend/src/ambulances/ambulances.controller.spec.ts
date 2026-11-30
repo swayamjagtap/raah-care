@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AmbulanceStatus, AmbulanceType } from '../../generated/prisma/enums.js';
+import { AmbulanceStatus, AmbulanceType, UserRole } from '../../generated/prisma/enums.js';
 import { AmbulancesController } from './ambulances.controller.js';
 import { AmbulancesService } from './ambulances.service.js';
 
@@ -70,10 +70,17 @@ describe('AmbulancesController', () => {
   it('delegates updateStatus to service', async () => {
     const dto = { status: AmbulanceStatus.AVAILABLE };
     const expected = { id: 'uuid-1', status: AmbulanceStatus.AVAILABLE };
+    const mockUser = {
+      userId: 'user-para-1',
+      supabaseId: 'sub-para-1',
+      role: UserRole.PARAMEDIC,
+      hospitalId: null,
+      ambulanceId: 'uuid-1',
+    };
     service.updateStatus.mockResolvedValue(expected);
 
-    const result = await controller.updateStatus('uuid-1', dto);
+    const result = await controller.updateStatus('uuid-1', dto, mockUser);
     expect(result).toBe(expected);
-    expect(service.updateStatus).toHaveBeenCalledWith('uuid-1', dto);
+    expect(service.updateStatus).toHaveBeenCalledWith('uuid-1', dto, mockUser);
   });
 });

@@ -53,6 +53,14 @@ describe('CuraCardService', () => {
     ambulanceId: null,
   };
 
+  const hospitalAdminCaller = {
+    userId: 'user-hosp-001',
+    supabaseId: 'sub-hosp-001',
+    role: UserRole.HOSPITAL_ADMIN,
+    hospitalId: 'hosp-1',
+    ambulanceId: null,
+  };
+
   const dispatcherCaller = {
     userId: 'user-disp-001',
     supabaseId: 'sub-disp-001',
@@ -214,6 +222,33 @@ describe('CuraCardService', () => {
       });
 
       expect(res.fullName).toBe('Ananya Sharma');
+    });
+
+    it('allows authorized HOSPITAL_ADMIN to resolve valid non-expired token', async () => {
+      const rawToken = 'test-token-value-hospital-admin';
+      const tokenHash = service.hashToken(rawToken);
+
+      prismaMock.curaCardToken.findUnique.mockResolvedValue({
+        id: 'tok-2',
+        tokenHash,
+        expiresAt: new Date(Date.now() + 100000),
+        revokedAt: null,
+        patient: mockPatient,
+      });
+
+      const res = await service.resolveToken(hospitalAdminCaller, {
+        token: rawToken,
+      });
+
+      expect(res.fullName).toBe('Ananya Sharma');
+      expect(prismaMock.curaCardAudit.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            outcome: 'SUCCESS',
+            responderRole: UserRole.HOSPITAL_ADMIN,
+          }),
+        }),
+      );
     });
 
     it('rejects unauthorized roles like DISPATCHER or PATIENT', async () => {

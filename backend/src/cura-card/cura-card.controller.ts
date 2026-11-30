@@ -51,9 +51,9 @@ export class CuraCardController {
   /**
    * POST /api/v1/cura-card/resolve
    * Responder: resolve scanned QR token to emergency medical record.
-   * Restricted to PARAMEDIC and DOCTOR.
+   * Restricted to PARAMEDIC, DOCTOR, and HOSPITAL_ADMIN.
    */
-  @Roles(UserRole.PARAMEDIC, UserRole.DOCTOR)
+  @Roles(UserRole.PARAMEDIC, UserRole.DOCTOR, UserRole.HOSPITAL_ADMIN)
   @Post('resolve')
   @HttpCode(HttpStatus.OK)
   resolveToken(

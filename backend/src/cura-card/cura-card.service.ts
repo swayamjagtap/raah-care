@@ -52,11 +52,15 @@ export class CuraCardService {
   }
 
   /**
-   * Helper: Ensure caller is authorized responder (PARAMEDIC or DOCTOR).
+   * Helper: Ensure caller is authorized responder (PARAMEDIC, DOCTOR, or HOSPITAL_ADMIN).
    * AMBULANCE_DRIVER, DISPATCHER, SYSTEM_ADMIN, and PATIENT are not authorized for clinical records.
    */
   private assertAuthorizedResponder(caller: AuthenticatedUser) {
-    if (caller.role !== UserRole.PARAMEDIC && caller.role !== UserRole.DOCTOR) {
+    if (
+      caller.role !== UserRole.PARAMEDIC &&
+      caller.role !== UserRole.DOCTOR &&
+      caller.role !== UserRole.HOSPITAL_ADMIN
+    ) {
       throw new ForbiddenException(
         `Role ${caller.role} is not authorized to resolve emergency Cura Card clinical records`,
       );
@@ -243,7 +247,11 @@ export class CuraCardService {
    */
   async resolveToken(caller: AuthenticatedUser, dto: ResolveCuraCardDto) {
     // 1. Enforce RBAC
-    if (caller.role !== UserRole.PARAMEDIC && caller.role !== UserRole.DOCTOR) {
+    if (
+      caller.role !== UserRole.PARAMEDIC &&
+      caller.role !== UserRole.DOCTOR &&
+      caller.role !== UserRole.HOSPITAL_ADMIN
+    ) {
       await this.recordAudit({
         patientId: null,
         responderId: caller.userId,

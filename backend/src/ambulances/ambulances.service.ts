@@ -221,7 +221,31 @@ export class AmbulancesService {
     return ambulance;
   }
 
-  async updateStatus(id: string, dto: UpdateAmbulanceStatusDto) {
+  async updateStatus(
+    id: string,
+    dto: UpdateAmbulanceStatusDto,
+    user?: AuthenticatedUser,
+  ) {
+    if (user) {
+      if (
+        user.role === UserRole.PARAMEDIC ||
+        user.role === UserRole.AMBULANCE_DRIVER
+      ) {
+        if (!user.ambulanceId || user.ambulanceId !== id) {
+          throw new ForbiddenException(
+            'Insufficient permissions: crew can only update status of their own assigned ambulance',
+          );
+        }
+      } else if (
+        user.role !== UserRole.SYSTEM_ADMIN &&
+        user.role !== UserRole.DISPATCHER
+      ) {
+        throw new ForbiddenException(
+          `Insufficient permissions: role ${user.role} cannot update ambulance status`,
+        );
+      }
+    }
+
     const ambulance = await this.prisma.ambulance.findUnique({
       where: { id },
     });

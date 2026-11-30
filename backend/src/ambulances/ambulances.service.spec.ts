@@ -1,9 +1,15 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AmbulanceStatus,
   AmbulanceType,
+  UserRole,
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AmbulancesService } from './ambulances.service.js';
@@ -255,6 +261,92 @@ describe('AmbulancesService', () => {
 
       expect(prisma.ambulance.update).not.toHaveBeenCalled();
       expect(result).toEqual(mockAmbulance);
+    });
+
+    const assignedParamedic = {
+      userId: 'user-para-1',
+      supabaseId: 'sub-para-1',
+      role: UserRole.PARAMEDIC,
+      hospitalId: null,
+      ambulanceId: 'amb-uuid-1',
+    };
+
+    const differentAmbulanceParamedic = {
+      userId: 'user-para-2',
+      supabaseId: 'sub-para-2',
+      role: UserRole.PARAMEDIC,
+      hospitalId: null,
+      ambulanceId: 'amb-uuid-999',
+    };
+
+    const systemAdminCaller = {
+      userId: 'user-admin-1',
+      supabaseId: 'sub-admin-1',
+      role: UserRole.SYSTEM_ADMIN,
+      hospitalId: null,
+      ambulanceId: null,
+    };
+
+    const unauthorizedPatient = {
+      userId: 'user-pat-1',
+      supabaseId: 'sub-pat-1',
+      role: UserRole.PATIENT,
+      hospitalId: null,
+      ambulanceId: null,
+    };
+
+    it('allows PARAMEDIC updating their assigned ambulance', async () => {
+      prisma.ambulance.findUnique.mockResolvedValue(mockAmbulance);
+      prisma.ambulance.update.mockResolvedValue({
+        ...mockAmbulance,
+        status: AmbulanceStatus.ASSIGNED,
+        isAvailable: false,
+      });
+
+      const result = await service.updateStatus(
+        'amb-uuid-1',
+        { status: AmbulanceStatus.ASSIGNED },
+        assignedParamedic,
+      );
+
+      expect(result.status).toBe(AmbulanceStatus.ASSIGNED);
+    });
+
+    it('denies PARAMEDIC updating a different ambulance', async () => {
+      await expect(
+        service.updateStatus(
+          'amb-uuid-1',
+          { status: AmbulanceStatus.ASSIGNED },
+          differentAmbulanceParamedic,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('allows SYSTEM_ADMIN updating an ambulance', async () => {
+      prisma.ambulance.findUnique.mockResolvedValue(mockAmbulance);
+      prisma.ambulance.update.mockResolvedValue({
+        ...mockAmbulance,
+        status: AmbulanceStatus.ASSIGNED,
+        isAvailable: false,
+      });
+
+      const result = await service.updateStatus(
+        'amb-uuid-1',
+        { status: AmbulanceStatus.ASSIGNED },
+        systemAdminCaller,
+      );
+
+      expect(result.status).toBe(AmbulanceStatus.ASSIGNED);
+    });
+
+    it('denies unauthorized role from updating ambulance status', async () => {
+      await expect(
+        service.updateStatus(
+          'amb-uuid-1',
+          { status: AmbulanceStatus.ASSIGNED },
+          unauthorizedPatient,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });

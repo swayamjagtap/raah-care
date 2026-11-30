@@ -38,6 +38,7 @@ describe('AssignmentsService', () => {
     };
     user: { findUnique: ReturnType<typeof vi.fn> };
     caseEvent: { create: ReturnType<typeof vi.fn> };
+    $queryRaw: ReturnType<typeof vi.fn>;
     $transaction: ReturnType<typeof vi.fn>;
   };
 
@@ -89,6 +90,7 @@ describe('AssignmentsService', () => {
       },
       user: { findUnique: vi.fn() },
       caseEvent: { create: vi.fn() },
+      $queryRaw: vi.fn().mockResolvedValue([]),
       $transaction: vi.fn(async (cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
 
@@ -133,12 +135,9 @@ describe('AssignmentsService', () => {
       );
 
       expect(result).toEqual(mockAssignment);
-      expect(prisma.ambulance.updateMany).toHaveBeenCalledWith({
-        where: {
-          id: 'amb-uuid-1',
-          isAvailable: true,
-          status: AmbulanceStatus.AVAILABLE,
-        },
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+      expect(prisma.ambulance.update).toHaveBeenCalledWith({
+        where: { id: 'amb-uuid-1' },
         data: {
           status: AmbulanceStatus.ASSIGNED,
           isAvailable: false,
@@ -244,11 +243,36 @@ describe('AssignmentsService', () => {
       });
     });
 
-    it('throws BadRequestException on concurrent assignment conflict (count === 0)', async () => {
+    it('throws BadRequestException on concurrent conflict if ambulance was modified under the row lock', async () => {
       prisma.emergencyCase.findUnique.mockResolvedValue(mockEmergency);
-      prisma.ambulance.findUnique.mockResolvedValue(mockAmbulance);
-      prisma.assignment.findFirst.mockResolvedValue(null);
-      prisma.ambulance.updateMany.mockResolvedValue({ count: 0 });
+      // First read: available
+      prisma.ambulance.findUnique.mockResolvedValueOnce(mockAmbulance);
+      // Pre-check assignment: none
+      prisma.assignment.findFirst.mockResolvedValueOnce(null);
+      // Under row lock re-read: ambulance was occupied/modified by another transaction
+      prisma.ambulance.findUnique.mockResolvedValueOnce({
+        ...mockAmbulance,
+        isAvailable: false,
+        status: AmbulanceStatus.ASSIGNED,
+      });
+
+      await expect(
+        service.create('emg-uuid-1', { ambulanceId: 'amb-uuid-1' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('throws BadRequestException if an active assignment was committed concurrently under the row lock', async () => {
+      prisma.emergencyCase.findUnique.mockResolvedValue(mockEmergency);
+      // First read: available
+      prisma.ambulance.findUnique.mockResolvedValueOnce(mockAmbulance);
+      // Pre-check assignment: none
+      prisma.assignment.findFirst.mockResolvedValueOnce(null);
+      // Under row lock: ambulance still AVAILABLE but another transaction just committed an assignment
+      prisma.ambulance.findUnique.mockResolvedValueOnce(mockAmbulance);
+      prisma.assignment.findFirst.mockResolvedValueOnce({
+        id: 'concurrent-asgn-id',
+        status: AssignmentStatus.ASSIGNED,
+      });
 
       await expect(
         service.create('emg-uuid-1', { ambulanceId: 'amb-uuid-1' }),

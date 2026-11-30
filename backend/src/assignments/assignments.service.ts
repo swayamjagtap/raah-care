@@ -169,28 +169,45 @@ export class AssignmentsService {
 
     const dispatcherId = user?.userId ?? null;
 
-    // 5. Transactional creation — all-or-nothing
+    // 5. Transactional creation with explicit ambulance-row lock
     return this.prisma.$transaction(async (tx) => {
-      // Use conditional update as an optimistic concurrency guard:
-      // only mark the ambulance unavailable if it is STILL available.
-      // If another request beat us to it, updateMany returns count=0 and we abort.
-      const updated = await tx.ambulance.updateMany({
+      // 1. Acquire the exact same exclusive row lock on the ambulance record using SELECT ... FOR UPDATE.
+      // This serializes assignment creation with concurrent ambulance status updates.
+      await tx.$queryRaw`SELECT id FROM "Ambulance" WHERE id = ${dto.ambulanceId} FOR UPDATE`;
+
+      // 2. Re-read ambulance under the lock to verify it is still genuinely AVAILABLE
+      const lockedAmbulance = await tx.ambulance.findUnique({
+        where: { id: dto.ambulanceId },
+      });
+
+      if (!lockedAmbulance || !lockedAmbulance.isAvailable || lockedAmbulance.status !== AmbulanceStatus.AVAILABLE) {
+        throw new BadRequestException(
+          `Ambulance '${ambulance.callSign}' is not available (current status: ${lockedAmbulance?.status ?? 'UNKNOWN'})`,
+        );
+      }
+
+      // 3. Verify under lock that no active assignment was created or committed concurrently
+      const activeAssignmentInTx = await tx.assignment.findFirst({
         where: {
-          id: dto.ambulanceId,
-          isAvailable: true,
-          status: AmbulanceStatus.AVAILABLE,
+          ambulanceId: dto.ambulanceId,
+          status: { in: ACTIVE_ASSIGNMENT_STATUSES },
         },
+      });
+
+      if (activeAssignmentInTx) {
+        throw new BadRequestException(
+          `Ambulance already has an active assignment (ID: ${activeAssignmentInTx.id})`,
+        );
+      }
+
+      // 4. Update ambulance status and availability under lock
+      await tx.ambulance.update({
+        where: { id: dto.ambulanceId },
         data: {
           status: AmbulanceStatus.ASSIGNED,
           isAvailable: false,
         },
       });
-
-      if (updated.count === 0) {
-        throw new BadRequestException(
-          `Ambulance '${ambulance.callSign}' was just assigned by another dispatcher. Please choose a different ambulance.`,
-        );
-      }
 
       // Update emergency case status
       await tx.emergencyCase.update({

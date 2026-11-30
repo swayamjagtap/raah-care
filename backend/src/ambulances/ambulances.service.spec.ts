@@ -26,6 +26,7 @@ describe('AmbulancesService', () => {
     };
     hospital: { findUnique: ReturnType<typeof vi.fn> };
     assignment: { findFirst: ReturnType<typeof vi.fn> };
+    $queryRaw: ReturnType<typeof vi.fn>;
     $transaction: ReturnType<typeof vi.fn>;
   };
 
@@ -56,6 +57,7 @@ describe('AmbulancesService', () => {
       },
       hospital: { findUnique: vi.fn() },
       assignment: { findFirst: vi.fn().mockResolvedValue(null) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
       $transaction: vi.fn(async (cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
 
@@ -245,7 +247,51 @@ describe('AmbulancesService', () => {
       );
     });
 
-    it('rejects transition to AVAILABLE if an active emergency assignment exists', async () => {
+    it('acquires an exclusive row lock using SELECT FOR UPDATE during status update', async () => {
+      const assignedAmbulance = {
+        ...mockAmbulance,
+        status: AmbulanceStatus.TRANSPORTING,
+        isAvailable: false,
+      };
+      prisma.ambulance.findUnique.mockResolvedValue(assignedAmbulance);
+      prisma.assignment.findFirst.mockResolvedValue(null);
+      prisma.ambulance.update.mockResolvedValue({
+        ...assignedAmbulance,
+        status: AmbulanceStatus.AVAILABLE,
+        isAvailable: true,
+      });
+
+      await service.updateStatus('amb-uuid-1', {
+        status: AmbulanceStatus.AVAILABLE,
+      });
+
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('rejects transition to AVAILABLE if status changed concurrently under the row lock', async () => {
+      // Outside transaction findUnique saw TRANSPORTING, but under row lock findUnique sees PATIENT_ONBOARD
+      prisma.ambulance.findUnique
+        .mockResolvedValueOnce({
+          ...mockAmbulance,
+          status: AmbulanceStatus.TRANSPORTING,
+          isAvailable: false,
+        })
+        .mockResolvedValueOnce({
+          ...mockAmbulance,
+          status: AmbulanceStatus.PATIENT_ONBOARD,
+          isAvailable: false,
+        });
+
+      await expect(
+        service.updateStatus('amb-uuid-1', {
+          status: AmbulanceStatus.AVAILABLE,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.ambulance.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects transition to AVAILABLE if an active emergency assignment exists under lock', async () => {
       const transportingAmbulance = {
         ...mockAmbulance,
         status: AmbulanceStatus.TRANSPORTING,

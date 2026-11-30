@@ -276,6 +276,30 @@ export class AmbulancesService {
     const isNowAvailable = dto.status === AmbulanceStatus.AVAILABLE;
 
     return this.prisma.$transaction(async (tx) => {
+      // 1. Acquire an exclusive row lock on the ambulance record using SELECT ... FOR UPDATE.
+      // This serializes status updates with concurrent assignment operations.
+      await tx.$queryRaw`SELECT id FROM "Ambulance" WHERE id = ${id} FOR UPDATE`;
+
+      // 2. Re-read ambulance under the transaction lock to ensure state has not shifted
+      const lockedAmbulance = await tx.ambulance.findUnique({
+        where: { id },
+      });
+
+      if (!lockedAmbulance) {
+        throw new NotFoundException(`Ambulance with ID '${id}' not found`);
+      }
+
+      if (lockedAmbulance.status === dto.status) {
+        return lockedAmbulance;
+      }
+
+      const lockedAllowed = ALLOWED_AMBULANCE_TRANSITIONS[lockedAmbulance.status] ?? [];
+      if (!lockedAllowed.includes(dto.status)) {
+        throw new BadRequestException(
+          `Invalid ambulance status transition from ${lockedAmbulance.status} to ${dto.status}`,
+        );
+      }
+
       if (isNowAvailable) {
         const activeAssignment = await tx.assignment.findFirst({
           where: {

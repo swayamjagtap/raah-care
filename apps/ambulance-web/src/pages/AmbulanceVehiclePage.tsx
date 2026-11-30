@@ -13,7 +13,28 @@ import {
   Wrench,
   UserCheck,
   RefreshCw,
+  ArrowRight,
 } from 'lucide-react';
+
+export const ALLOWED_AMBULANCE_TRANSITIONS: Record<AmbulanceStatus, AmbulanceStatus[]> = {
+  AVAILABLE: ['ASSIGNED', 'OUT_OF_SERVICE'],
+  ASSIGNED: ['EN_ROUTE', 'AVAILABLE', 'OUT_OF_SERVICE'],
+  EN_ROUTE: ['AT_SCENE', 'AVAILABLE', 'OUT_OF_SERVICE'],
+  AT_SCENE: ['PATIENT_ONBOARD', 'AVAILABLE', 'OUT_OF_SERVICE'],
+  PATIENT_ONBOARD: ['TRANSPORTING', 'OUT_OF_SERVICE'],
+  TRANSPORTING: ['AVAILABLE', 'OUT_OF_SERVICE'],
+  OUT_OF_SERVICE: ['AVAILABLE'],
+};
+
+export const ALL_AMBULANCE_STATUSES: AmbulanceStatus[] = [
+  'AVAILABLE',
+  'ASSIGNED',
+  'EN_ROUTE',
+  'AT_SCENE',
+  'PATIENT_ONBOARD',
+  'TRANSPORTING',
+  'OUT_OF_SERVICE',
+];
 
 export const AmbulanceVehiclePage: React.FC = () => {
   const { profile } = useAuth();
@@ -56,7 +77,7 @@ export const AmbulanceVehiclePage: React.FC = () => {
       setSuccessMsg(null);
       const updated = await ambulancesApi.updateStatus(ambulance.id, newStatus);
       setAmbulance(updated);
-      setSuccessMsg(`Vehicle status updated to ${newStatus}`);
+      setSuccessMsg(`Vehicle operational status successfully updated to ${newStatus.replace(/_/g, ' ')}`);
     } catch (err: any) {
       setError(err?.message || 'Failed to update vehicle status');
     } finally {
@@ -68,6 +89,7 @@ export const AmbulanceVehiclePage: React.FC = () => {
     switch (status) {
       case 'AVAILABLE':
         return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      case 'ASSIGNED':
       case 'EN_ROUTE':
       case 'AT_SCENE':
         return 'bg-amber-100 text-amber-800 border-amber-300';
@@ -75,7 +97,7 @@ export const AmbulanceVehiclePage: React.FC = () => {
       case 'TRANSPORTING':
         return 'bg-blue-100 text-blue-800 border-blue-300';
       case 'OUT_OF_SERVICE':
-        return 'bg-red-100 text-red-800 border-red-300';
+        return 'bg-rose-100 text-rose-800 border-rose-300';
       default:
         return 'bg-slate-100 text-slate-800 border-slate-300';
     }
@@ -91,14 +113,7 @@ export const AmbulanceVehiclePage: React.FC = () => {
     { name: 'Telemetry Transceiver & GPS Beacon', status: 'ONLINE (LTE/SAT)' },
   ];
 
-  const availableStatuses: AmbulanceStatus[] = [
-    'AVAILABLE',
-    'EN_ROUTE',
-    'AT_SCENE',
-    'PATIENT_ONBOARD',
-    'TRANSPORTING',
-    'OUT_OF_SERVICE',
-  ];
+  const allowedNext = ambulance ? ALLOWED_AMBULANCE_TRANSITIONS[ambulance.status] ?? [] : [];
 
   return (
     <div className="space-y-6">
@@ -106,7 +121,7 @@ export const AmbulanceVehiclePage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Truck className="h-6 w-6 text-blue-600" />
-            Vehicle Status & Readiness
+            Vehicle Status &amp; Readiness
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Telemetry, equipment checklist, and operational readiness for emergency response.
@@ -174,26 +189,114 @@ export const AmbulanceVehiclePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Status Controller */}
-              <div className="pt-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                  Update Operational Status
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {availableStatuses.map((st) => (
-                    <button
-                      key={st}
-                      onClick={() => handleStatusChange(st)}
-                      disabled={updating || ambulance.status === st}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-all ${
-                        ambulance.status === st
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 disabled:opacity-50'
-                      }`}
-                    >
-                      {st.replace(/_/g, ' ')}
-                    </button>
-                  ))}
+              {/* Status Controller with State Machine Enforced Rules */}
+              <div className="pt-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Operational State Controls
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Transitions are validated against the CAD state machine to preserve fleet safety.
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono bg-slate-100 px-2.5 py-1 rounded text-slate-700 self-start sm:self-auto">
+                    Current: <strong>{ambulance.status.replace(/_/g, ' ')}</strong>
+                  </span>
+                </div>
+
+                {/* Direct Actionable Next Transitions */}
+                <div>
+                  <span className="text-xs font-bold text-slate-700 block mb-2">
+                    Legitimate Next Actions ({allowedNext.length}):
+                  </span>
+                  {allowedNext.length === 0 ? (
+                    <p className="text-xs text-slate-400 italic">No further forward transitions available.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2.5">
+                      {allowedNext.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => handleStatusChange(st)}
+                          disabled={updating}
+                          className="px-3.5 py-2 text-xs font-bold rounded-lg border border-blue-600 bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs flex items-center gap-1.5 disabled:opacity-50"
+                        >
+                          <ArrowRight className="h-3.5 w-3.5" />
+                          <span>{st.replace(/_/g, ' ')}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* State Transition Matrix (Shows valid, current, and disabled states) */}
+                <div className="pt-2">
+                  <span className="text-xs font-semibold text-slate-500 block mb-2">
+                    Lifecycle Status Reference:
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {ALL_AMBULANCE_STATUSES.map((st) => {
+                      const isCurrent = ambulance.status === st;
+                      const isAllowed = allowedNext.includes(st);
+
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => isAllowed && handleStatusChange(st)}
+                          disabled={updating || isCurrent || !isAllowed}
+                          title={
+                            isCurrent
+                              ? 'Active Status'
+                              : isAllowed
+                              ? `Click to transition to ${st}`
+                              : `Disabled: Invalid transition from ${ambulance.status}. Must proceed via CAD mission dispatch or normal lifecycle.`
+                          }
+                          className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
+                            isCurrent
+                              ? 'bg-blue-100 text-blue-900 border-blue-300 font-bold cursor-default'
+                              : isAllowed
+                              ? 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50 font-semibold shadow-2xs'
+                              : 'bg-slate-50 text-slate-400 border-slate-200 opacity-40 cursor-not-allowed'
+                          }`}
+                        >
+                          {st.replace(/_/g, ' ')}
+                          {isCurrent && ' (Current)'}
+                          {!isCurrent && !isAllowed && ' (Unavailable)'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* State Machine Operational Guidance */}
+                <div className="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-slate-600 space-y-1 mt-2">
+                  {ambulance.status === 'AVAILABLE' && (
+                    <p>
+                      &bull; <strong>Unit Standby:</strong> Vehicle is ready for incoming CAD dispatch. To take unit offline for maintenance, fuel, or crew shift transition, switch to <em>OUT OF SERVICE</em>. Incoming dispatches transition vehicle to <em>ASSIGNED</em> automatically.
+                    </p>
+                  )}
+                  {ambulance.status === 'PATIENT_ONBOARD' && (
+                    <p>
+                      &bull; <strong>Patient Secured:</strong> Emergency patient is onboard the vehicle. Valid transitions: advance to <em>TRANSPORTING</em> to begin transit to the destination hospital, or take <em>OUT OF SERVICE</em> in case of mechanical breakdown.
+                    </p>
+                  )}
+                  {ambulance.status === 'TRANSPORTING' && (
+                    <p>
+                      &bull; <strong>In Transit to Hospital:</strong> Patient transport is in progress. Once hospital ED handover is complete, mark <em>AVAILABLE</em> to return the unit to active readiness.
+                    </p>
+                  )}
+                  {ambulance.status === 'OUT_OF_SERVICE' && (
+                    <p>
+                      &bull; <strong>Vehicle Offline:</strong> Unit is out of service. When vehicle maintenance and inventory restock are verified, mark <em>AVAILABLE</em> to re-enter service rotation.
+                    </p>
+                  )}
+                  {(ambulance.status === 'ASSIGNED' || ambulance.status === 'EN_ROUTE' || ambulance.status === 'AT_SCENE') && (
+                    <p>
+                      &bull; <strong>Active CAD Mission:</strong> Active emergency dispatch is underway. Mission milestones and turn-by-turn routing can also be managed on the <a href="/missions" className="text-blue-600 underline font-semibold">Missions Page</a>.
+                    </p>
+                  )}
                 </div>
               </div>
 
